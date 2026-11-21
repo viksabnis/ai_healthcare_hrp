@@ -70,6 +70,12 @@ def main():
     ss = x["site_shift"]
     show(f"XAI-C: site-shift Shapley — gap {ss['total_gap']:+.3f} = covariates {ss['explained_by_covariates']:+.3f} + residual {ss['residual']:+.3f}"
          f"  (efficiency err {ss['efficiency_error']:.1e}, max weight {ss['max_weight']:.1f})", ss["table"])
+    show("A — periodic recertification over time (full-bundle predictor)", o["temporal"]["temporal"])
+    show(f"D — IPW beyond fully-observed  {o['ipw']['diag']}", o["ipw"]["ipw_policy"])
+    show("D — label mix: all stays vs fully-observed (unweighted / IPW)", o["ipw"]["ipw_label_mix"])
+    show("M — low-resource test menus (recalibrated per menu)", o["menus"]["menus"])
+    pl = o["menus"]["menus_by_label"]
+    show("M3 — set-size increase vs full menu, by true syndrome", pl[pl.menu == "No Cardiac/Hepatic (no troponin)"][["true_syndrome", "n", "mean_set_size", "size_increase_vs_full"]])
     print(f"\nAll tables written to {a.results_dir}/")
 
 

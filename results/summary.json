@@ -68,5 +68,26 @@
       "efficiency_error": 1.734723475976807e-18,
       "max_weight": 24.798866562566538
     }
+  },
+  "temporal": {
+    "coverage": {
+      "Online ACI": 0.8987,
+      "Recalibrate + retrain": 0.8873,
+      "Rolling recalibration": 0.8865,
+      "Static": 0.8585
+    },
+    "mean_set_size": {
+      "Online ACI": 4.0347,
+      "Recalibrate + retrain": 3.471,
+      "Rolling recalibration": 3.7801,
+      "Static": 3.2304
+    }
+  },
+  "ipw": {
+    "propensity_auc": 0.7149879323161958,
+    "ess": 656.253387921504,
+    "n_fully_observed": 1473,
+    "n_all": 8419,
+    "max_weight": 7.2172879770390725
   }
 }

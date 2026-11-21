@@ -80,6 +80,7 @@ class Pipeline:
         calp = calp[calp["is_fully_observed"] == 1].sample(frac=1.0, random_state=self.seed).reset_index(drop=True)
         self.A, self.B = calp.iloc[: len(calp) // 2].reset_index(drop=True), calp.iloc[len(calp) // 2:].reset_index(drop=True)
         t = self.mimic.iloc[3 * n // 4:]
+        self.test_all = t.reset_index(drop=True)
         self.test = t[t["is_fully_observed"] == 1].reset_index(drop=True)
         self.eicu = self.eicu_all[self.eicu_all["is_fully_observed"] == 1].reset_index(drop=True)
 
@@ -447,11 +448,36 @@ class Pipeline:
                                "site_shift": {k: v for k, v in ss.items() if k != "table"}}
         return out
 
+    # ------------------------------------------------------------------ 13. A — periodic recertification over time
+    def step_temporal(self):
+        from .extensions import temporal_recertification
+        tab = temporal_recertification(self.mimic, self.target_marginals, seed=self.seed)
+        self.summary["temporal"] = tab.groupby("strategy")[["coverage", "mean_set_size"]].mean().round(4).to_dict()
+        return {"temporal": self._save("temporal_recertification", tab)}
+
+    # ------------------------------------------------------------------ 14. D — IPW beyond the fully-observed subset
+    def step_ipw(self):
+        from .extensions import ipw_weights, weighted_policy_table, weighted_label_mix
+        w, diag = ipw_weights(self.test_all, seed=self.seed)
+        assert len(w) == len(self.test)
+        tab = weighted_policy_table(self.roll_T, self.conf_pc, self.yT, w, seed=self.seed)
+        mix = weighted_label_mix(self.test["syndrome_label"], self.test_all["syndrome_label"], w)
+        self.summary["ipw"] = diag
+        self.ipw_w = w
+        return {"ipw_policy": self._save("ipw_policy_table", tab), "ipw_label_mix": self._save("ipw_label_mix", mix), "diag": diag}
+
+    # ------------------------------------------------------------------ 15. M — low-resource test menus
+    def step_menus(self):
+        from .extensions import test_menus
+        tab, pl = test_menus(self.cB, self.yB, self.cT, self.yT, self.test["race3"].to_numpy(),
+                             self.test["syndrome_label"].to_numpy(), self.classes)
+        return {"menus": self._save("menus", tab), "menus_by_label": self._save("menus_by_label", pl)}
+
     # ------------------------------------------------------------------ all
-    def run_all(self, verbose=True):
+    def run_all(self, verbose=True, steps=None):
         out = {}
-        for step in ["data", "fit", "select", "policies", "bootstrap", "disentangle", "fairness",
-                     "transfer", "monitors", "label_budget", "equity", "xai"]:
+        for step in steps or ["data", "fit", "select", "policies", "bootstrap", "disentangle", "fairness",
+                     "transfer", "monitors", "label_budget", "equity", "xai", "temporal", "ipw", "menus"]:
             if verbose:
                 print(f"[pipeline] {step} …", flush=True)
             out[step] = getattr(self, f"step_{step}")()
