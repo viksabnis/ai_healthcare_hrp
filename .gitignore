@@ -1,0 +1,11 @@
+# PhysioNet-derived data: NEVER commit
+data/
+alt/synthea/*.csv
+*.parquet
+# derived models / synthetic data from credentialed data
+models/
+synthetic/
+# environments & caches
+.venv*/
+__pycache__/
+.ipynb_checkpoints/

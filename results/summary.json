@@ -1,0 +1,72 @@
+{
+  "n_mimic": 33674,
+  "n_mimic_fully_obs": 6093,
+  "n_eicu": 66754,
+  "n_eicu_fully_obs": 1068,
+  "eicu_hospitals_fully_obs": 34,
+  "eicu_top2_hospital_share": 0.4700374531835206,
+  "weights_max": 1.6242775006595285,
+  "lambda_star": 0.0005,
+  "k_star": 2,
+  "selection_rule": "cheapest with top3 >= All-bundles top3 - 0.01 on split B",
+  "bandit_seed_sd": {
+    "top1": 0.0541,
+    "top3": 0.0289,
+    "cost": 46.3489
+  },
+  "disentangle": {
+    "random_state_in_period": 0.9009247027741083,
+    "random_state_test": 0.879837067209776,
+    "linucb_end_state_in_period": 0.8811096433289299,
+    "linucb_end_state_test": 0.8723693143245078,
+    "linucb_policy_cert_test": 0.8961303462321792
+  },
+  "transfer": {
+    "shift_auc": {
+      "values_native": 0.9045871886211484,
+      "missingness": 0.8312210297209954,
+      "values_imputed": 0.8948380461286937,
+      "values_complete_features": 0.7081242651003257
+    },
+    "em_classes_at_bound": 5,
+    "mimic_test_full_cov": 0.8744059742023083,
+    "mimic_test_full_size": 3.5627970128988458,
+    "eicu_raw_cov": 0.852996254681648,
+    "eicu_raw_size": 3.8230337078651684
+  },
+  "xai": {
+    "efficiency_error": 1.3322676295501878e-15,
+    "randomisation": {
+      "mean_abs_phi_real": 0.6722391943878705,
+      "mean_abs_phi_randomised": 0.32787395338311837,
+      "per_patient_rank_corr_median": 0.10540925533894598,
+      "global_rank_real": [
+        "Cardiac/Hepatic",
+        "Chem/Heme",
+        "Gas/Lactate",
+        "Metabolic/GI"
+      ],
+      "global_rank_randomised": [
+        "Cardiac/Hepatic",
+        "Gas/Lactate",
+        "Chem/Heme",
+        "Metabolic/GI"
+      ]
+    },
+    "actionability": {
+      "p_top_bundle_fixes_top1": 0.2484725050916497,
+      "p_random_bundle_fixes_top1": 0.14188730482009504,
+      "p_any_single_bundle_fixes_top1": 0.35845213849287166
+    },
+    "shapley_policy_k": 2,
+    "site_shift": {
+      "total_gap": -0.021409719520660286,
+      "explained_by_covariates": 0.008997248638357491,
+      "residual": -0.030406968159017778,
+      "v_empty": 0.8744059742023083,
+      "v_all": 0.8834032228406657,
+      "efficiency_error": 1.734723475976807e-18,
+      "max_weight": 24.798866562566538
+    }
+  }
+}

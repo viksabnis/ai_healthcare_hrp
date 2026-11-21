@@ -1,0 +1,10 @@
+syndrome_label,MIMIC_all,MIMIC_fully_obs,MIMIC_test,eICU_all,eICU_fully_obs
+Acute_Cardiac,0.125,0.2,0.245,0.188,0.168
+Acute_Kidney_Injury,0.024,0.03,0.017,0.025,0.047
+Acute_Neuro,0.141,0.05,0.075,0.12,0.053
+DKA_Metabolic,0.031,0.022,0.012,0.041,0.022
+GI_Bleed,0.038,0.026,0.031,0.085,0.058
+Other,0.265,0.135,0.124,0.16,0.1
+Pulmonary_Embolism,0.023,0.031,0.045,0.02,0.012
+Resp_Failure,0.095,0.112,0.078,0.128,0.167
+Sepsis_Shock,0.258,0.393,0.373,0.234,0.374
