@@ -38,4 +38,25 @@ Propensity AUC 0.71; effective sample size 656 of 1,473; max weight 7.2.
 
 ## C — Synthesis loop
 
-*Pending.*
+Setup: each round finds the two worst (race × sex × age) slices on real validation split A and adds training cases there: twice as many as the real fully-observed cases in each slice, always generated from the original real rows. It then retrains, recalibrates on **real** split B and is judged on the held-out real test set, always on the round-0 target slices. Arms: no augmentation, oversampling of real slice cases, TVAE and CTGAN (synthcity), 3 rounds × 3 seeds. Targets were mostly `Other/Unknown|F|<65` and `White|M|65+`. Generators were trained and used in memory; no synthetic records or models were saved.
+
+Target-slice results on test (mean over 3 seeds; seed SD in parentheses):
+
+| Arm | Round 1 set size | Round 2 | Round 3 | Target-slice coverage (R1–R3) |
+|---|---|---|---|---|
+| None (baseline) | 3.59 (0.06) | — | — | 0.895 |
+| Oversample real | 3.62 (0.19) | 3.70 (0.15) | 3.61 (0.17) | 0.880–0.882 |
+| TVAE | 3.77 (0.14) | 3.74 (0.21) | 3.80 (0.19) | 0.887–0.890 |
+| CTGAN | 3.74 (0.08) | 3.89 (0.05) | 3.72 (0.17) | 0.876–0.893 |
+
+| ID | Prediction | Result | Verdict |
+|---|---|---|:-:|
+| C1 | Synthetic augmentation does not beat real oversampling on worst-slice set size at matched coverage | Synthetic sets are *larger* (3.72–3.89 vs 3.61–3.70) at similar coverage; no augmentation arm beats the no-augmentation baseline (3.59) | ✅ |
+| C2 | Rounds 2–3 are no better than round 1 | Best later-round gain is 0.02–0.03 of a diagnosis, well inside the seed SD (0.14–0.21) | ✅ |
+| C3 | Calibrating on synthetic cases breaks the guarantee on real patients (real coverage CI excludes 0.90) | Opposite direction: TVAE 0.907 (seed CIs [0.880, 0.912], [0.906, 0.934], [0.886, 0.917]); CTGAN 0.944 (all CIs above 0.90, e.g. [0.920, 0.946]). Lists grow from ~3.6 to 4.17 (TVAE) and 5.11 (CTGAN) | ❌ |
+
+**What it means:** synthetic patients never beat simply re-using the real ones, and repeating the loop did not help. Calibrating on synthetic patients didn't make the certificate unsafe; it made it **uninformative**. The generators produce cases that look harder than real ones, so the threshold is set too loose, coverage overshoots (CTGAN 0.94) and lists get 15–40% longer. C3 is recorded as falsified because the stated failure (under-coverage) did not happen, but the certificate is still miscalibrated: CTGAN's intervals exclude 0.90 from above.
+
+## Tally
+
+13 pre-registered predictions: **8 confirmed, 4 falsified (A2, A3, M1, C3), 1 partial (A4).**

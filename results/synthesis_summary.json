@@ -1,0 +1,28 @@
+{
+ "headline": "Synthetic patients never beat re-using real ones; extra rounds didn't help; calibrating on synthetic patients over-covered (0.91-0.94) with 15-40% longer lists: uninformative, not unsafe",
+ "C1": "confirmed",
+ "C2": "confirmed",
+ "C3": "falsified (over-coverage, opposite direction)",
+ "worst_slice_set_size": {
+  "none": 3.594,
+  "oversample_r1": 3.624,
+  "tvae_r1": 3.768,
+  "ctgan_r1": 3.736
+ },
+ "calibrate_on_synthetic": {
+  "tvae": {
+   "real_coverage": 0.907,
+   "set_size": 4.167
+  },
+  "ctgan": {
+   "real_coverage": 0.944,
+   "set_size": 5.105
+  }
+ },
+ "tally": {
+  "total": 13,
+  "confirmed": 8,
+  "falsified": 4,
+  "partial": 1
+ }
+}

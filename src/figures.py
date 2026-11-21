@@ -36,10 +36,10 @@ def fig_disentangle(R, out):
     d = pd.read_csv(os.path.join(R, "disentangle_coverage.csv"), index_col=0)
     lin = [s for s in d.states.unique() if str(s).startswith("LinUCB")][0]
     sub = pd.concat([d.iloc[:2], d[d.states == lin]])
-    labels = ["Random\nstates\n2011–16", "Random\nstates\nlater yrs", "Policy\nstates\n2011–16",
-              "Policy\nstates\nlater yrs", "Fix:\nstage-\naware", "Fix:\npolicy-\nconsistent"]
+    labels = ["Random\nstates\ncalib.\nwindow", "Random\nstates\ntest\nwindow", "Policy\nstates\ncalib.\nwindow",
+              "Policy\nstates\ntest\nwindow", "Fix:\nper-stage\nthreshold", "Fix:\nrecalibrate\non policy\nstates"]
     cols = [C["blue"], C["blue"], C["orange"], C["orange"], C["grey"], C["green"]]
-    fig, ax = plt.subplots(figsize=(COL, 1.9))
+    fig, ax = plt.subplots(figsize=(COL, 2.05))
     err = np.vstack([sub.coverage - sub.ci_lo, sub.ci_hi - sub.coverage])
     ax.bar(range(6), sub.coverage, yerr=err, capsize=2, color=cols, width=0.7, error_kw={"lw": 0.7})
     ax.axhline(0.90, ls="--", c="k", lw=0.8); ax.text(5.45, 0.902, "target", fontsize=6, ha="right", va="bottom")
@@ -60,7 +60,7 @@ def fig_frontier(R, out):
             ax.plot(d.cost, d.top3, mk, color=col, lw=1, label=lab, **({"ms": 3} | kw))
     seeds = fr[fr.family.astype(str).str.startswith("LinUCB seeds")]
     ax.scatter(seeds.cost, seeds.top3, marker="x", s=14, c="k", lw=0.8, label="LinUCB λ*, 5 seeds", zorder=5)
-    short = {"No labs": "none", "Chem/Heme only": "B1", "Chem/Heme → Gas/Lactate": "B1→B2", "All bundles": "all"}
+    short = {"No labs": "no labs", "Chem/Heme only": "Chem/Heme", "Chem/Heme → Gas/Lactate": "+Gas/Lactate", "All bundles": "all"}
     for _, r in fr[fr.family == "fixed"].iterrows():
         ax.scatter(r.cost, r.top3, marker="*", s=40, c=C["purple"], zorder=6)
         ax.annotate(short.get(r.param, r.param), (r.cost, r.top3), xytext=(3, -7), textcoords="offset points", fontsize=6)

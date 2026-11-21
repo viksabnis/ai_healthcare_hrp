@@ -473,6 +473,35 @@ class Pipeline:
                              self.test["syndrome_label"].to_numpy(), self.classes)
         return {"menus": self._save("menus", tab), "menus_by_label": self._save("menus_by_label", pl)}
 
+    # ------------------------------------------------------------------ 16. illustrative composite patient (aggregate-derived, no real patient)
+    def step_vignette(self, syndromes=("Sepsis_Shock", "Acute_Cardiac")):
+        """
+        A COMPOSITE patient per syndrome: the median of every feature across all test patients with that label
+        (an aggregate; it corresponds to no real person). Shows how the differential narrows as bundles are ordered.
+        """
+        from .xai import exact_shapley
+        feats = self.est.feature_cols
+        rows = []
+        for syn in syndromes:
+            grp = self.test[self.test["syndrome_label"] == syn]
+            comp = grp[feats].median(numeric_only=True).to_frame().T
+            comp["gender_num"] = float(round(grp["gender_num"].mean()))
+            sizes = {}
+            for k, S in enumerate([frozenset(), frozenset({1}), frozenset({1, 2}), frozenset({1, 2, 3}), frozenset({1, 2, 3, 4})]):
+                p = self.est.predict_proba_subset(comp, S)[0]
+                st = self.conf_rs.predict_set(p)
+                order = sorted(st, key=lambda j: -p[j])
+                rows.append({"composite": syn, "n_patients_in_median": len(grp), "bundles": k,
+                             "set": ", ".join(f"{self.classes[j]} ({p[j]:.2f})" for j in order), "set_size": len(st),
+                             "top1": self.classes[int(p.argmax())], "p_true": float(p[self.classes.index(syn)])})
+            vals = {S: np.array([len(self.conf_rs.predict_set(self.est.predict_proba_subset(comp, S)[0]))], float)
+                    for S in [frozenset(c) for r in range(5) for c in __import__("itertools").combinations([1, 2, 3, 4], r)]}
+            phi = exact_shapley(vals, [1, 2, 3, 4])
+            for b in [1, 2, 3, 4]:
+                rows.append({"composite": syn, "bundles": f"shapley_{BUNDLE_NAMES[b]}", "set_size": float(-phi[b][0])})
+        tab = pd.DataFrame(rows)
+        return {"vignette": self._save("vignette_composite", tab)}
+
     # ------------------------------------------------------------------ all
     def run_all(self, verbose=True, steps=None):
         out = {}

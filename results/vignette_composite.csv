@@ -1,0 +1,19 @@
+,composite,n_patients_in_median,bundles,set,set_size,top1,p_true
+0,Sepsis_Shock,550.0,0,"Sepsis_Shock (0.43), Other (0.18), Resp_Failure (0.12), Acute_Cardiac (0.09), Pulmonary_Embolism (0.08), GI_Bleed (0.04)",6.0,Sepsis_Shock,0.43009847045117267
+1,Sepsis_Shock,550.0,1,"Sepsis_Shock (0.58), Other (0.18), Acute_Cardiac (0.10), Resp_Failure (0.06)",4.0,Sepsis_Shock,0.5792789407354272
+2,Sepsis_Shock,550.0,2,"Sepsis_Shock (0.70), Other (0.12), Acute_Cardiac (0.09), Resp_Failure (0.04)",4.0,Sepsis_Shock,0.6988450444072308
+3,Sepsis_Shock,550.0,3,"Sepsis_Shock (0.72), Other (0.13), Acute_Cardiac (0.06), Resp_Failure (0.05)",4.0,Sepsis_Shock,0.7197109496513308
+4,Sepsis_Shock,550.0,4,"Sepsis_Shock (0.81), Other (0.13)",2.0,Sepsis_Shock,0.8091889495717394
+5,Sepsis_Shock,,shapley_Chem/Heme,,0.8333333333333334,,
+6,Sepsis_Shock,,shapley_Gas/Lactate,,0.8333333333333334,,
+7,Sepsis_Shock,,shapley_Cardiac/Hepatic,,0.3333333333333333,,
+8,Sepsis_Shock,,shapley_Metabolic/GI,,2.0,,
+9,Acute_Cardiac,361.0,0,"Sepsis_Shock (0.30), Other (0.23), Acute_Cardiac (0.19), Resp_Failure (0.11), GI_Bleed (0.06), Acute_Neuro (0.04), Pulmonary_Embolism (0.04)",7.0,Sepsis_Shock,0.18683240894428207
+10,Acute_Cardiac,361.0,1,"Acute_Cardiac (0.33), Other (0.24), Sepsis_Shock (0.23), Resp_Failure (0.09), Acute_Neuro (0.05)",5.0,Acute_Cardiac,0.32549439291634547
+11,Acute_Cardiac,361.0,2,"Sepsis_Shock (0.36), Acute_Cardiac (0.27), Other (0.21), Resp_Failure (0.08)",4.0,Sepsis_Shock,0.2746143651279863
+12,Acute_Cardiac,361.0,3,"Acute_Cardiac (0.90), Sepsis_Shock (0.05)",2.0,Acute_Cardiac,0.9025359173518556
+13,Acute_Cardiac,361.0,4,Acute_Cardiac (0.97),1.0,Acute_Cardiac,0.9698640570966927
+14,Acute_Cardiac,,shapley_Chem/Heme,,1.0,,
+15,Acute_Cardiac,,shapley_Gas/Lactate,,0.8333333333333334,,
+16,Acute_Cardiac,,shapley_Cardiac/Hepatic,,2.5,,
+17,Acute_Cardiac,,shapley_Metabolic/GI,,1.6666666666666665,,

@@ -10,7 +10,7 @@
 \begin{document}
 
 \title{When the Test Chooses the Test}
-\subtitle{Conformal Differential Diagnosis Under Adaptive Testing, Drift, and Site Shift}
+\subtitle{Can a Diagnostic Guarantee Survive Adaptive Testing, Drift, and a New Hospital?}
 
 \author{\TODO{Author Name}}
 \affiliation{%
@@ -19,7 +19,7 @@
 \email{\TODO{email}}
 
 \begin{abstract}
-Diagnostic error seriously harms an estimated 795{,}000 Americans each year, concentrated in sepsis, stroke, pneumonia and thromboembolism, while defensive over-testing adds cost and harm of its own. I built a system that gives intensive-care clinicians a \emph{differential diagnosis set} with a 90\,\% coverage guarantee and orders laboratory tests only when they narrow it, and then tried hard to break it. On 33{,}674 MIMIC-IV admissions with eICU as an unseen population, the guarantee holds where it was calibrated (0.901) but a test-ordering policy quietly breaks its own certificate: temporal drift and the policy's choice of end states each cost about two points (0.872 combined), and only recalibrating on the policy's own end states restores it (0.896, 95\,\% CI 0.879--0.911). A learned contextual bandit saved \$133 per patient against ordering everything, yet did not beat a two-line cheapest-first rule; exact Shapley values over test bundles explain why: value per dollar falls in exactly the order of cost. At a new hospital, coverage falls for every group, most of the drop is not explained by measured covariates, and about 100 group-balanced local labels restore it, whereas labelling the most uncertain cases makes it worse than doing nothing. Six of ten pre-registered predictions held; the four that failed are reported as findings.
+Diagnostic error kills or permanently disables an estimated 795{,}000 Americans each year, and ordering tests ``just in case'' adds cost and harm of its own. I built a system that gives intensive-care clinicians a short list of possible diagnoses that is \emph{guaranteed} to contain the true one for at least 90 of every 100 patients, and that orders laboratory tests only when they shorten the list. Then I tried to break the guarantee, using 33{,}674 ICU admissions from MIMIC-IV and a second hospital network, eICU, that the model never trained on. Three findings stand out. First, once the system chooses which tests to order, the 90\% promise no longer holds; re-checking it on patients processed the way the system processes them restores it. Second, a learned test-ordering agent did not beat a two-line rule (``order the cheapest remaining test''), and exact Shapley explanations show why: each test's value per dollar falls in the same order as its price. Third, at the new hospital the guarantee failed for every patient group, mostly for reasons the measured data cannot explain; about 100 local labels, sampled evenly across groups, brought it back, while labelling the most uncertain cases made it worse. I pre-registered thirteen predictions before the final experiments; eight held, four failed and one partly held, and I report every miss.
 \end{abstract}
 
 \keywords{conformal prediction, differential diagnosis, test stewardship, distribution shift, fairness, explainable AI, MIMIC-IV, eICU}
@@ -30,30 +30,30 @@ Diagnostic error seriously harms an estimated 795{,}000 Americans each year, con
 
 % ======================================================================
 \section{Introduction}
-Diagnostic error is among the largest sources of preventable harm in medicine: an estimated 795{,}000 Americans die or are permanently disabled by it each year, and four of the five conditions responsible for the most harm---stroke, sepsis, pneumonia and venous thromboembolism---are acute presentations seen in emergency and intensive care \cite{newmantoker2024burden,nam2015improving}. The opposite failure, ordering tests ``just in case,'' is costly and harmful in its own right. Both are failures of \emph{calibrated uncertainty}: a clinician (or a model) that does not know how wide the differential should be cannot know when to stop testing.
+Diagnostic error is among the largest sources of preventable harm in medicine. An estimated 795{,}000 Americans die or are permanently disabled by it each year, and four of the five conditions responsible for the most harm (stroke, sepsis, pneumonia and venous thromboembolism) are acute presentations seen in emergency and intensive care \cite{newmantoker2024burden,nam2015improving}. The opposite failure, ordering every test ``just in case,'' is costly and harms patients too. Both are failures of \emph{calibrated uncertainty}: a clinician, or a model, that does not know how wide the list of possible diagnoses should be cannot know when to stop testing.
 
-Conformal prediction offers a principled answer. Instead of a single guess, it returns a \emph{set} of diagnoses guaranteed to contain the true one with a chosen probability, e.g.\ 90\,\%, under the assumption that new patients resemble the calibration patients \cite{vovk2005algorithmic,angelopoulos2023gentle}. That assumption is exactly what clinical deployment breaks. Hospitals change over time, a test-ordering policy changes which information is available, and models move between hospitals whose patients---and whose coding of diagnoses---differ. A guarantee that silently stops holding is worse than no guarantee.
+Conformal prediction offers a principled answer. Instead of a single guess it returns a \emph{set} of diagnoses, and it promises that the set contains the true diagnosis for a chosen share of patients, here 90\% \cite{vovk2005algorithmic,angelopoulos2023gentle}. The promise has one condition: new patients must, as a group, resemble the patients the system was checked on. Clinical deployment breaks that condition in at least three ways. Hospitals change over time. A test-ordering policy changes which information is available. And models move between hospitals whose patients, and whose coding of diagnoses, differ. A promise that silently stops holding is worse than no promise.
 
-The high-risk question I set out to answer was therefore not ``can a model diagnose?'' but \emph{``can a guarantee survive contact with clinical reality?''} My objectives were to:
+So the high-risk question was not ``can a model diagnose?'' but \emph{``can a diagnostic guarantee survive contact with clinical reality?''} Failure was a real possibility at every step. My objectives were to:
 \begin{enumerate}
-  \item build a differential-diagnosis set with a 90\,\% coverage guarantee for eight acute ICU syndromes plus an open-world class;
-  \item order laboratory test bundles only when they narrow the set, and compare a learned policy with simple rules;
-  \item test whether the guarantee holds over time, under the policy's own choices, for every patient group, and at an unseen hospital;
-  \item explain the results with exact Shapley values, evaluated as faithful to the data, faithful to the model, and useful to the clinician.
+  \item build a list of possible diagnoses with a 90\% guarantee for eight acute ICU syndromes plus an ``Other'' category;
+  \item order laboratory test bundles only when they shorten the list, comparing a learned agent with simple rules;
+  \item test whether the guarantee holds over time, under the agent's own choices, for every patient group, and at an unseen hospital;
+  \item explain the results with exact Shapley values, checked to be faithful to the data, faithful to the model, and useful to the clinician.
 \end{enumerate}
-To make the risk explicit, I pre-registered ten predictions in a timestamped repository commit before running the final experiments, and report every miss.
+To make the risk visible, I committed thirteen predictions to a timestamped repository before running the final experiments, and I report every miss.
 
 % ======================================================================
 \section{Related Work}
-\textbf{Choosing which tests to acquire.} Wang et al.\ frame acquiring missing confounders as a budgeted feature-acquisition problem \cite{wang2020confounding}. Covert et al.\ and Gadgil et al.\ study dynamic feature selection directly and find that a greedy conditional-mutual-information policy matches or beats reinforcement learning, including with non-uniform acquisition costs \cite{covert2023dfs,gadgil2024dime}. I test the same question with a contextual bandit \cite{li2010linucb} on real ICU data, and add what that work does not: a coverage guarantee on the resulting diagnosis.
+\textbf{Choosing which tests to order.} Wang et al.\ treat acquiring missing patient features under a budget as a sequential decision problem \cite{wang2020confounding}. Covert et al.\ and Gadgil et al.\ study the same ``which feature next?'' question and find that a greedy policy, which picks the feature with the most expected information, matches or beats reinforcement learning, including when features have different costs \cite{covert2023dfs,gadgil2024dime}. I ask the same question with a learned contextual bandit \cite{li2010linucb} on real ICU data. I also add something their work does not have: a coverage guarantee on the diagnosis the policy ends with.
 
-\textbf{Fairness and site shift in clinical models.} CheXclusion showed that chest X-ray classifiers under-diagnose some demographic groups more than others \cite{seyyedkalantari2021chexclusion}; Wu et al.\ explained cross-site performance gaps with Shapley values over shifted confounders \cite{wu2021confounder}; and a widely deployed sepsis model performed far worse at an external site than reported \cite{wong2021epic}. DeGrave et al.\ showed that apparently accurate models can rely on site-specific shortcuts \cite{degrave2021shortcuts}. I apply these ideas to a set-valued guarantee rather than a point prediction.
+\textbf{Fairness and site shift.} CheXclusion found that chest X-ray classifiers under-diagnose some demographic groups more than others \cite{seyyedkalantari2021chexclusion}. Wu et al.\ used Shapley values over shifted variables to explain why a model performs worse at another hospital \cite{wu2021confounder}; I apply their decomposition to my guarantee. A widely deployed sepsis model performed far worse at an external site than reported \cite{wong2021epic}, and DeGrave et al.\ showed that accurate-looking models can rely on site-specific shortcuts \cite{degrave2021shortcuts}.
 
-\textbf{Conformal prediction under shift.} Weighted conformal prediction handles covariate shift \cite{tibshirani2019covshift}, adaptive conformal inference (ACI) adjusts the miscoverage level online \cite{gibbs2021aci}, and recent work relaxes exchangeability more generally \cite{barber2023beyond}. I use these as building blocks and measure where they succeed and fail on real data.
+\textbf{Conformal prediction in medicine and under shift.} Lu et al.\ showed that conformal sets for medical images can cover some patient groups less well than others \cite{lu2022fairconformal}. Weighted conformal prediction corrects for shifts in patient mix \cite{tibshirani2019covshift}. Adaptive conformal inference (ACI) adjusts its error budget online as outcomes arrive \cite{gibbs2021aci}, and newer work relaxes the ``patients resemble each other'' condition more generally \cite{barber2023beyond}. None of these studies a guarantee that a test-ordering policy itself changes, which is the setting here.
 
 % ======================================================================
 \section{Methodology}
-Figure~\ref{fig:workflow} summarises the system. In the vocabulary of cognitive architectures for agents \cite{sumers2024coala}, it is an agent without a language model: its \emph{external actions} are ordering a lab bundle or stopping; its \emph{internal actions} update the differential; its \emph{memory} is the trained estimator and the calibration set; and it \emph{learns} by recalibrating as outcomes arrive.
+Figure~\ref{fig:workflow} summarizes the system. In the vocabulary of cognitive architectures for agents \cite{sumers2024coala}, it is an agent without a language model. Its external actions are ordering a lab bundle or stopping; its memory is the trained model and the set of past patients used to check the guarantee; and it learns by re-checking the guarantee as outcomes arrive.
 
 \begin{figure}[t]
 \centering
@@ -64,91 +64,86 @@ Figure~\ref{fig:workflow} summarises the system. In the vocabulary of cognitive 
   dec/.style={draw, diamond, aspect=2.4, align=center, inner sep=0.5pt, fill=yellow!12},
   arr/.style={-{Stealth[length=1.6mm]}, semithick}]
 \node[box] (pt) {\textbf{Patient at ICU admission}\\demographics + 6-h vitals};
-\node[membox, below=of pt] (est) {\textbf{Estimator} \emph{(semantic memory)}\\drop-masking GBM: $P(y\mid\text{vitals}+S)$};
-\node[membox, below=of est] (cp) {\textbf{Certificate} \emph{(episodic memory)}\\threshold $\hat\tau$ from calibration set};
-\node[outbox, below=of cp] (set) {\textbf{Differential set} $C$\\$\Pr(Y\in C)\ge 0.90$};
-\node[dec, below=4mm of set] (d) {$|C|\le k$\\or none left?};
-\node[actbox, right=5mm of est] (labs) {\textbf{Order next bundle} \emph{(action)}\\Chem/Heme \$15, Gas/Lactate \$35,\\Cardiac/Hepatic \$65, Metabolic/GI \$90};
-\node[outbox, below=4mm of d] (stop) {\textbf{Stop:} set + bundle-Shapley explanation to clinician};
-\node[learnbox, below=3mm of labs] (learn) {\textbf{Learning:} online ACI, periodic recertification, local re-certification at a new hospital};
+\node[membox, below=of pt] (est) {\textbf{Diagnostic model}\\boosted trees, trained with\\lab results randomly hidden};
+\node[membox, below=of est] (cp) {\textbf{Guarantee check}\\cutoff learned from past patients};
+\node[outbox, below=of cp] (set) {\textbf{List of possible diagnoses}\\contains the true one $\ge$90\% of the time};
+\node[dec, below=4mm of set] (d) {policy:\\stop?};
+\node[actbox, right=5mm of est] (labs) {\textbf{Order next bundle}\\Chem/Heme \$15, Gas/Lactate \$35,\\Cardiac/Hepatic \$65, Metabolic/GI \$90};
+\node[outbox, below=4mm of d] (stop) {\textbf{Stop:} list + explanation of which tests mattered};
+\node[learnbox, below=3mm of labs] (learn) {\textbf{Learning:} online re-checking, periodic re-checking, local re-checking at a new hospital};
 \draw[arr] (pt) -- (est); \draw[arr] (est) -- (cp); \draw[arr] (cp) -- (set); \draw[arr] (set) -- (d);
 \draw[arr] (d.south) -- node[right]{yes} (stop.north);
 \draw[arr] (d.east) -- node[above, pos=0.15]{no} ([xshift=3mm]labs.east |- d.east) |- (labs.east);
 \draw[arr] (labs.west) -- node[below, font=\tiny]{reveal} (est.east);
 \draw[arr, dashed] (learn.west) -- (cp.north east);
 \end{tikzpicture}
-\caption{Workflow, labelled with the agent vocabulary of CoALA \cite{sumers2024coala}. An estimator trained with random test-bundle removal predicts the syndrome from vitals plus any subset of four lab bundles; a conformal threshold turns probabilities into a set with a coverage guarantee; a policy orders bundles until the set is small enough; learning mechanisms recalibrate the threshold over time and across hospitals.}
+\caption{Workflow. The model predicts the syndrome from vitals plus any subset of four lab bundles. A cutoff learned from past patients turns its probabilities into a list with a 90\% guarantee. A policy (a learned agent or a simple rule) orders bundles until it decides to stop. Learning mechanisms re-check the cutoff over time and at new hospitals.}
 \label{fig:workflow}
 \end{figure}
 
 \subsection{Data and cohorts}
-I extracted adult ICU admissions from MIMIC-IV v3.1 \cite{johnson2023mimiciv} (first ICU stay per admission; 33{,}674 stays) and patients from the eICU Collaborative Research Database \cite{pollard2018eicu} (first unit stay per patient; 66{,}754), using SQL on BigQuery under a PhysioNet credential. Features are demographics and the mean of six-hour vital signs, plus the earliest value of 17 laboratory tests in the first 24\,h, grouped into four orderable bundles with representative costs (Figure~\ref{fig:workflow}). Physiologically impossible values were removed. Labels map the primary diagnosis to eight acute syndromes---sepsis/shock, acute cardiac, respiratory failure, acute kidney injury, GI bleed, diabetic ketoacidosis, acute neurological event, pulmonary embolism---plus \emph{Other}; MIMIC uses discharge ICD codes and eICU uses APACHE admission diagnoses mapped from their actual string vocabulary.
+I extracted adult ICU admissions from MIMIC-IV v3.1 \cite{johnson2023mimiciv} (first ICU stay per admission; 33{,}674 stays) and patients from the eICU Collaborative Research Database \cite{pollard2018eicu} (first unit stay per patient; 66{,}754), using SQL on BigQuery under a PhysioNet credential. Inputs are age, sex, the mean of six-hour vital signs, and the earliest value of 17 laboratory tests in the first 24 hours, grouped into four orderable bundles with representative costs (Figure~\ref{fig:workflow}). Physiologically impossible values were removed. Each stay's primary diagnosis is mapped to one of eight acute syndromes (sepsis/shock, acute cardiac, respiratory failure, acute kidney injury, GI bleed, diabetic ketoacidosis, acute neurological event, pulmonary embolism) or ``Other.'' MIMIC uses discharge billing codes; eICU uses admission diagnoses mapped from its own diagnosis text.
 
-Splits are chronological (Table~\ref{tab:splits}). The estimator trains on all early stays. Policies can only be evaluated counterfactually on \emph{fully observed} stays (all four bundles drawn), so certificate calibration (A), model selection and policy-consistent calibration (B), and the reported test set use fully observed stays from later years.
+A test-ordering policy can only be evaluated on patients for whom \emph{every} bundle was actually drawn, because only then do I know what any test would have shown. These \emph{fully observed} stays are 18\% of MIMIC and 1.6\% of eICU, and they are sicker: sepsis is 39\% of them versus 26\% of all stays. Splits follow MIMIC's three-year ``anchor year'' groups, the finest time resolution it releases (Table~\ref{tab:splits}). Because a group can be split between two adjacent sets, their year ranges overlap. No patient appears in both training and test; 13 test patients (0.9\%) also have a stay in a calibration set.
 
 \begin{table}[t]
-\caption{Chronological splits (MIMIC-IV) and the transfer site.}
+\caption{Splits. MIMIC is split in time order by anchor-year group; adjacent sets share a boundary group.}
 \label{tab:splits}
 \small
 \begin{tabular}{lrl}
 \toprule
-Split & $n$ & Years \\
+Set & $n$ & Years \\
 \midrule
 Train (all stays) & 16{,}837 & 2008--2013 \\
-A: certificate, bandit training$^\dagger$ & 756 & 2011--2019 \\
-B: selection, policy calibration$^\dagger$ & 757 & 2011--2019 \\
+A: guarantee check, agent training$^\dagger$ & 756 & 2011--2019 \\
+B: tuning, policy re-check$^\dagger$ & 757 & 2011--2019 \\
 Test$^\dagger$ & 1{,}473 & 2017--2022 \\
-eICU, unseen population$^\dagger$ & 1{,}068 & 2014--2015 \\
+eICU, unseen hospitals$^\dagger$ & 1{,}068 & 2014--2015 \\
 \bottomrule
 \end{tabular}\\[2pt]
 {\footnotesize $^\dagger$fully observed: all four bundles drawn.}
 \end{table}
 
-\subsection{Estimator and certificate}
-A gradient-boosted classifier is trained on the original rows plus four copies in which each bundle is independently hidden with probability 0.5. This makes it valid at every stage of a work-up and stops it from reading ``which tests were ordered'' as a diagnostic shortcut. Training rows are reweighted to the eICU demographic mix.
+\subsection{Model and guarantee}
+The model is a gradient-boosted classifier trained on the original rows plus four copies in which each bundle is hidden at random. This makes it usable at any stage of a work-up, and stops it from treating ``which tests were ordered'' as a diagnostic clue. Training rows are reweighted to match eICU's age, sex and race mix; no eICU diagnoses are used, so eICU stays unseen for the outcome.
 
-The certificate is split conformal prediction. On calibration patients I compute the score $s = 1 - \hat p(y_{\text{true}})$ and set the threshold $\hat\tau$ to the $\lceil (n+1)(1-\alpha)\rceil$-th smallest score. For a new patient the differential is
-\begin{gather*}
-C(x) = \{\, y : 1-\hat p(y\mid x) \le \hat\tau \,\},\\
-\Pr\big(Y\in C(X)\big) \ge 1-\alpha = 0.90,
-\end{gather*}
-provided the new patient is exchangeable with the calibration patients \cite{vovk2005algorithmic,angelopoulos2023gentle}. I always report this fixed-$\alpha$ coverage with an exact (Clopper--Pearson) 95\,\% interval; online ACI \cite{gibbs2021aci}, which drives coverage to 0.90 by construction, is reported separately.
+The guarantee is split conformal prediction. For each past patient in the check set, I record how much probability the model gave the true diagnosis. I then choose the cutoff that the true diagnosis cleared for 90\% of those patients. A new patient's list contains every diagnosis whose probability clears that cutoff. If new patients resemble the check set as a group, the list contains the true diagnosis at least 90\% of the time \cite{vovk2005algorithmic,angelopoulos2023gentle}. I always report this coverage with an exact 95\% confidence interval. ACI, which steers coverage to 90\% using each outcome as it arrives, is reported separately because it reaches 90\% by construction.
 
 \subsection{Test-ordering policies}
-A LinUCB contextual bandit \cite{li2010linucb} observes the current probabilities, their entropy and which bundles are revealed, and chooses a bundle or \emph{stop}; its reward is the reduction in set size minus $\lambda\cdot$cost, plus a terminal term that rewards a correct, narrow set and doubly penalises a confident miss. Baselines are no labs, random, two fixed sequences, ordering everything, and \emph{cheapest-first until $|C|\le k$}. $\lambda$ and $k$ are chosen on split B (cheapest setting whose top-3 recall is within one point of ordering everything); the bandit is trained with five seeds; comparisons use a 2{,}000-sample paired bootstrap.
+The learned agent is a LinUCB contextual bandit \cite{li2010linucb}. It sees the current probabilities, how uncertain they are, and which bundles are back, and chooses a bundle or \emph{stop}. Its reward favors shorter lists and lower cost, rewards a correct short list at the end, and doubly penalizes a confident wrong answer. Simple baselines are no labs, random, two fixed sequences, ordering everything, and \emph{cheapest-first}: order the cheapest remaining bundle until the list has at most $k$ diagnoses. The cost weight and $k$ are tuned on set B, never on test. The agent is trained with five random seeds; tables report seed 0 (top-1 accuracy 0.476, slightly below the five-seed mean of 0.496), and comparisons use a 2{,}000-sample paired bootstrap over patients.
 
 \subsection{Explanations}
-Because the estimator was trained under random bundle removal, it is the surrogate model recommended for removal-based explanations \cite{covert2021removing}, and with four bundles there are only 16 coalitions. I therefore compute \emph{exact} Shapley values \cite{lundberg2017shap} of each bundle on the conformal set size---how much each test narrowed this patient's differential---and evaluate them against three criteria: faithful to the data (insertion curves on real, never-imputed lab values, scored on the true diagnosis the attribution never saw), faithful to the model (exact additivity and a label-permutation sanity check \cite{adebayo2018sanity}), and useful to the user (a test-ordering policy built from group-average attributions alone). For the transfer gap, I follow Wu et al.\ \cite{wu2021confounder}: reweight MIMIC test patients to resemble eICU on one variable group at a time and attribute the coverage change with Shapley values.
+Because the model was trained with bundles hidden at random, it can answer ``what would you predict without this test?'' directly, which is the setting recommended for removal-based explanations \cite{covert2021removing}. With four bundles there are only 16 combinations, so I compute \emph{exact} Shapley values \cite{lundberg2017shap}: how many diagnoses each test removed from this patient's list. I check them against three criteria. (1) Faithful to the data: revealing tests in Shapley order should raise the probability of the true diagnosis, which the explanation never saw, faster than other orders. (2) Faithful to the model: the values must add up exactly, and must change when the model is retrained on shuffled labels \cite{adebayo2018sanity}. (3) Useful: a test-ordering policy built from the explanations alone should perform well. For the gap between hospitals, I follow Wu et al.\ \cite{wu2021confounder}: reweight MIMIC test patients to resemble eICU on one group of variables at a time, and split the coverage change between groups with Shapley values.
 
 % ======================================================================
 \section{Results}
 
 \subsection{The policy breaks its own guarantee}
-Calibrated on random bundle combinations, the certificate is valid in the period it was calibrated: 0.901 (0.877--0.921) on split B (Figure~\ref{fig:disentangle}). Two shifts then erode it, by similar amounts. Moving to later years with the same random states gives 0.880; keeping the calibration period but using the bandit's own end states gives 0.881; both together give 0.872 (0.854--0.889). Conditioning the threshold on the number of bundles acquired does not help (0.873). Recalibrating on the policy's own end states from split B restores 0.896 (0.879--0.911). The same pattern holds for cheapest-first (0.864 $\rightarrow$ 0.888). The lesson is general: a conformal guarantee is a property of the \emph{states} it was calibrated on, and any adaptive testing policy changes those states.
+Checked on random combinations of bundles, the guarantee holds where it was checked: 0.901 (95\% CI 0.877--0.921) on set B (Figure~\ref{fig:disentangle}). Two changes then erode it by similar amounts. Moving to the later test window gives 0.880. Keeping the calibration window but using the patients the agent chose to stop on gives 0.881. Both together give 0.872 (0.854--0.889). A separate cutoff for each number of tests ordered does not help (0.873). Re-checking the guarantee on the agent's own stopping points from set B restores it to 0.896 (0.879--0.911). The same holds for cheapest-first (0.864 $\rightarrow$ 0.888). It does not hold when every test is ordered (0.874, 0.856--0.891). This suggests that time drift dominates when the model has the most information and is most confident. The general lesson is that a conformal guarantee belongs to the states it was checked on, and an adaptive testing policy changes those states.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_disentangle.pdf}
-\caption{Coverage of the bandit's differential (95\,\% CI). Temporal drift and policy-chosen states each cost about two points; only policy-consistent calibration restores the target.}
+\caption{Coverage of the learned agent's list (95\% CI). The later time window and the agent's own choice of stopping points each cost about two points; re-checking on the agent's own stopping points restores the target.}
 \label{fig:disentangle}
 \end{figure}
 
-\subsection{A two-line rule beats the learned bandit}
-Table~\ref{tab:policies} compares policies on the test set. The bandit saves \$133 per patient against ordering everything (bootstrap 95\,\% CI \$131--\$136) and is the best-calibrated policy, but loses 8.1 points of top-1 and 6.4 points of top-3 recall (CIs exclude zero). It is also unstable across seeds (cost \$35--\$161, top-1 0.41--0.55). On the cost--accuracy frontier (Figure~\ref{fig:frontier}) cheapest-first dominates every bandit setting, and the bandit is indistinguishable from simply ordering the two cheapest bundles on top-3 recall ($\Delta = +0.004$, CI $-0.012$ to $0.020$).
+\subsection{A two-line rule matches the learned agent}
+Table~\ref{tab:policies} compares policies on the test set. The agent saves \$133 per patient against ordering everything (95\% CI \$131--\$136), but loses 8.1 points of top-1 and 6.4 points of top-3 accuracy; both intervals exclude zero. It is also unstable across seeds: cost ranges from \$35 to \$161 and top-1 accuracy from 0.41 to 0.55. On the cost--accuracy frontier (Figure~\ref{fig:frontier}), cheapest-first matches or exceeds most agent settings and seeds; one seed sits slightly above the cheapest-first curve. On top-3 accuracy, the agent is indistinguishable from simply ordering the two cheapest bundles ($\Delta = +0.004$, CI $-0.012$ to $0.020$). The bootstrap intervals reflect patient sampling only, not seed variation.
 
 \begin{table}[t]
-\caption{Policies on the test set. Coverage and set size use the policy-consistent certificate (target 0.90; sets are out of 9 labels).}
+\caption{Policies on the test set. Cost is mean lab cost per patient (\$); coverage is re-checked on each policy's own stopping points (target 0.90); size is the mean list length out of 9 diagnoses.}
 \label{tab:policies}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{lrrrrr}
 \toprule
-Policy & Top-1 & Top-3 & Cost (\$) & Coverage & $|C|$ \\
+Policy & Top-1 & Top-3 & Cost & Cover. & Size \\
 \midrule
-No labs & 0.322 & 0.675 & 0 & 0.900 & 5.15 \\
+No labs & 0.322 & 0.675 & 0 & 0.900 & 5.14 \\
 Chem/Heme only & 0.388 & 0.726 & 15 & 0.900 & 4.69 \\
 Chem/Heme$\rightarrow$Gas/Lact. & 0.416 & 0.739 & 50 & 0.887 & 4.53 \\
-LinUCB ($\lambda^\ast$) & 0.476 & 0.743 & 72 & 0.896 & 4.36 \\
+Learned agent (seed 0) & 0.476 & 0.743 & 72 & 0.896 & 4.36 \\
 Cheapest-first ($k{=}2$) & 0.558 & 0.806 & 181 & 0.888 & 3.85 \\
 All bundles & 0.557 & 0.808 & 205 & 0.874 & 3.56 \\
 \bottomrule
@@ -158,26 +153,31 @@ All bundles & 0.557 & 0.808 & 205 & 0.874 & 3.56 \\
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_frontier.pdf}
-\caption{Cost--accuracy frontier on test. A policy built only from Shapley explanations produces exactly the cheapest-first ranking.}
+\caption{Cost--accuracy frontier on test. A policy built only from Shapley explanations produces exactly the cheapest-first ordering.}
 \label{fig:frontier}
 \end{figure}
 
-The explanations show why (Figure~\ref{fig:shapley}a). Chem/Heme narrows the differential by 3.8 labels per \$100, Gas/Lactate by 1.5, Cardiac/Hepatic by 1.0 and Metabolic/GI by 0.3: value per dollar falls in exactly the order that cost rises, so the optimal ordering \emph{is} cheapest-first, and a policy built from group-average attributions alone reproduces it. The bandit was trying to learn an ordering that is already known. This independently replicates, on real ICU data, the finding that greedy information-based acquisition is hard for reinforcement learning to beat \cite{covert2023dfs,gadgil2024dime}.
+The explanations show why (Figure~\ref{fig:shapley}a). Per \$100 spent, Chem/Heme removes 3.8 diagnoses from the list, Gas/Lactate 1.5, Cardiac/Hepatic 1.0 and Metabolic/GI 0.3. Value per dollar falls in the same order that price rises, so ranking tests by value per dollar gives exactly the cheapest-first order. A policy built from the explanations alone reproduces it. This is consistent with cheapest-first being close to optimal here, and with the finding that greedy information-based test selection is hard for reinforcement learning to beat \cite{covert2023dfs,gadgil2024dime}.
 
-The explanations pass all three checks. Revealing bundles in Shapley order raises the probability of the true syndrome faster (mean 0.436 over one to three bundles) than random (0.364) or reverse order (0.292) (Figure~\ref{fig:shapley}b); contributions sum to the total change to $10^{-15}$; and for a model retrained on permuted labels attribution size halves and per-patient rankings barely agree (median rank correlation 0.11). One caveat: the \emph{global} ranking partly survives label permutation, so part of it reflects how the model handles missing bundles rather than diagnostic signal. The top-attributed bundle is the one that corrects the top-1 diagnosis for 25\,\% of patients versus 14\,\% for a random bundle.
+The explanations pass all three checks. Revealing tests in Shapley order raises the probability of the true diagnosis faster (mean 0.436 over one to three tests) than random order (0.364) or reverse order (0.292) (Figure~\ref{fig:shapley}b). The values add up to the total change exactly (error $10^{-15}$). For a model retrained on shuffled labels, the values shrink by half and per-patient rankings barely agree (median rank correlation 0.11). One caveat: the \emph{overall} ranking partly survives label shuffling, so part of it reflects how the model handles missing tests rather than diagnostic signal. The top-ranked test is the one that corrects the top diagnosis for 25\% of patients, versus 14\% for a random test.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_bundle_shapley.pdf}
-\caption{(a) Exact bundle Shapley values: differential narrowing per \$100 by site and for Black patients. The Cardiac/Hepatic bundle carries half as much information at eICU. (b) Insertion curves on real lab values, scored on the true syndrome, which the attribution never saw.}
+\caption{(a) Exact Shapley values: diagnoses removed from the list per \$100, by hospital network and for Black patients. The Cardiac/Hepatic bundle is worth half as much at eICU. (b) Revealing tests in Shapley order, using real lab values, raises the probability of the true diagnosis (never seen by the explanation) faster than random or reverse order.}
 \label{fig:shapley}
 \end{figure*}
 
+\medskip
+\noindent\fbox{\parbox{0.96\columnwidth}{\small
+\textbf{Illustration: a composite cardiac patient.} This ``patient'' is the median of every input across all 361 test patients with an acute cardiac diagnosis, so it corresponds to no real person. From vitals alone the list has 7 diagnoses and the top guess is \emph{sepsis}, a textbook setup for anchoring on the wrong answer. Chem/Heme shortens it to 5 (top guess: cardiac). Gas/Lactate shortens it to 4 but flips the top guess back to sepsis. Cardiac/Hepatic (troponin) collapses it to \{cardiac 0.90, sepsis 0.05\}, and the last bundle leaves \{cardiac 0.97\}. The Shapley explanation credits troponin with 2.5 of the 6 diagnoses removed. A single best guess would have been wrong twice along the way; the list never dropped the true diagnosis.}}
+\medskip
+
 \subsection{Who the guarantee fails, and at a new hospital}
-Under the policy-consistent certificate, every reportable group's interval in MIMIC includes 0.90; Black patients are lowest (0.863, 0.787--0.920, $n{=}117$). Calibrating separately by race did not help (0.838) and added noise. At eICU, with no local recalibration, coverage falls to 0.853 overall and below target for both White (0.855, 0.832--0.877) and Black patients (0.817, 0.707--0.899) (Table~\ref{tab:groups}).
+In MIMIC, with the guarantee re-checked on the agent's own stopping points, every group's interval includes 0.90 (Table~\ref{tab:groups}); Black patients are lowest (0.863, 0.787--0.920). A separate cutoff by race did not improve Black patients' coverage (0.838; intervals overlap). At eICU, with no local re-check, coverage of the full work-up falls from 0.874 to 0.853, and lands just below target for White (0.855, 0.832--0.877) and Black patients (0.817, 0.707--0.899).
 
 \begin{table}[t]
-\caption{Coverage by group (95\,\% Clopper--Pearson CI).}
+\caption{Coverage by group (exact 95\% CI). MIMIC: learned agent, re-checked on its stopping points. eICU: full work-up, no local re-check.}
 \label{tab:groups}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -185,70 +185,80 @@ Under the policy-consistent certificate, every reportable group's interval in MI
 \toprule
 Site & Group & $n$ & Coverage & 95\% CI \\
 \midrule
-\multirow{4}{*}{MIMIC test} & White & 779 & 0.895 & 0.871--0.915 \\
- & Unknown race & 455 & 0.905 & 0.875--0.931 \\
+\multirow{6}{*}{MIMIC test} & White & 779 & 0.895 & 0.871--0.915 \\
+ & Race unknown & 455 & 0.905 & 0.875--0.931 \\
  & Black & 117 & 0.863 & 0.787--0.920 \\
+ & Other & 50 & 0.880 & 0.757--0.955 \\
+ & Asian & 38 & 0.947 & 0.823--0.994 \\
  & Hispanic & 34 & 0.882 & 0.725--0.967 \\
 \midrule
-\multirow{2}{*}{eICU (no recert.)} & White & 961 & 0.855 & 0.832--0.877 \\
+\multirow{3}{*}{eICU} & White & 961 & 0.855 & 0.832--0.877 \\
  & Black & 71 & 0.817 & 0.707--0.899 \\
+ & Other/unknown & 36 & 0.861 & 0.705--0.953 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Why does coverage fall? Two analyses agree. The site-shift Shapley decomposition attributes $+0.009$ of the $-0.021$ change to measured covariates---reweighting MIMIC to look like eICU would slightly \emph{raise} coverage---and leaves $-0.030$ unexplained; no variable group's contribution excludes zero. And the bundle explanations show that Cardiac/Hepatic narrows the differential by 0.66 labels in MIMIC but only 0.33 at eICU. The drop is not because eICU patients look different; it is because the same tests relate differently to diagnoses defined by a different coding system. Unsupervised prior adaptation \cite{saerens2002adjusting} makes matters worse (coverage 0.722, confident errors $\times 24$), and even the true eICU prevalences only reach 0.832.
+Why does coverage fall? Reweighting MIMIC to resemble eICU on all measured variables would slightly \emph{raise} coverage ($+0.009$). That leaves $-0.030$ of the $-0.021$ change unexplained, and no variable group's contribution excludes zero. The patients do differ (a classifier can tell the two sites apart), but not in ways that explain the drop. The explanations point to one test: Cardiac/Hepatic removes 0.66 diagnoses per patient in MIMIC but only 0.33 at eICU. Two explanations fit, and I cannot separate them: diagnoses are coded differently (billing codes versus admission diagnoses), or troponin is measured differently (it is drawn for 4\% of eICU stays versus 28\% of MIMIC stays).
 
-What does fix it is a small amount of local labelling (Figure~\ref{fig:budget}). On a fixed held-out eICU split, about 100 group-balanced labels bring the worst reportable group to 0.897, while random labels plateau near 0.88. Labelling the most uncertain cases is \emph{worse than doing nothing} (0.754 at 50 labels vs.\ 0.823 with no relabelling), exactly as conformal theory predicts: high-entropy cases have bounded scores, the confidently wrong cases that set the threshold are never sampled, and the threshold ends up too small.
+What does fix it is a small amount of local labelling (Figure~\ref{fig:budget}). On a held-out eICU split, redrawn for each of 10 seeds, about 100 labels sampled evenly across groups bring the worst group's coverage to 0.897 on average (10th percentile 0.859); random labels plateau near 0.88. The curve is noisy below 100 labels. Labelling the most uncertain cases is \emph{worse than doing nothing} (0.754 at 50 labels versus 0.823 with no local labels). This is consistent with conformal theory: the cutoff is set by the confidently wrong cases, and choosing only uncertain cases never shows it those, so the cutoff ends up too low.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_label_budget.pdf}
-\caption{Worst-group coverage at eICU versus local labels (mean and 10th--90th percentile over 10 splits). Uncertainty-targeted labelling violates exchangeability and under-covers.}
+\caption{Worst-group coverage at eICU versus the number of local labels (mean and 10th--90th percentile over 10 splits). ``Most-uncertain'' and ``hybrid'' (uncertain cases within each group) break the guarantee's assumptions and under-cover.}
 \label{fig:budget}
 \end{figure}
 
+\subsection{What failed}
+Several fixes I expected to help did not. \emph{Unsupervised prevalence correction} \cite{saerens2002adjusting} made eICU worse: coverage fell to 0.722, with 26 times more confident wrong answers, and even the true eICU prevalences only reached 0.832. \emph{Label-free drift monitors} on list size, confidence, uncertainty and the ``Other'' share mostly missed the switch to eICU: three of five never alarmed, one alarmed falsely before the switch, and one detected it after 608 patients. An \emph{equity stopping rule} that forbade stopping early for a group unless its miss rate stayed below a limit sent every patient for every test at strict limits. At a 10\% limit, it sent only Black patients for every test (\$205 versus \$85), and their coverage point estimate fell from 0.878 to 0.805 ($n{=}41$; intervals overlap). Finally, a \emph{failure-driven synthesis loop} found the two worst-served patient groups (race $\times$ sex $\times$ age) on validation data, generated extra training patients for them with TVAE or CTGAN \cite{qian2023synthcity}, retrained, and re-checked on real patients, for three rounds. Synthetic patients never beat simply duplicating the real ones: the worst groups' lists were longer (3.72--3.89 versus 3.61--3.70 diagnoses at similar coverage), and no augmentation beat doing nothing (3.59). Later rounds were no better than the first, in line with the risk of models learning from their own outputs \cite{shumailov2024collapse}. Setting the guarantee on synthetic instead of real patients did not break it; it made it useless. Real coverage overshot to 0.907 (TVAE) and 0.944 (CTGAN), and lists grew from about 3.6 to 4.2 and 5.1 diagnoses, because generated patients look harder to classify than real ones.
+
 \subsection{Pre-registered tests}
-Table~\ref{tab:prereg} lists the ten predictions committed before the final experiments. Over time, a once-set certificate fails in every later period (down to 0.829 in 2017--19), and recalibrating or even retraining once per period still fails in 2017--19; only online ACI held 0.90 in every period, by widening sets when drift was worst (4.73 labels). Reweighting the fully observed test patients to all 8{,}419 test stays leaves the conclusions intact but cannot recover the true case mix (sepsis 32\,\% vs.\ 24\,\%), proving that selection into full work-ups depends on unmeasured severity. Under low-resource test menus, troponin (Cardiac/Hepatic) is the test that cannot be dropped (top-1 0.557 $\rightarrow$ 0.430, widening cardiac patients' sets by 1.6 labels), while a \$50 point-of-care menu keeps top-3 recall at 0.739. \TODO{Synthesis loop (C1--C3) results.}
+Table~\ref{tab:prereg} lists the thirteen predictions committed before these experiments (eight held, four failed, one partly held); the headline experiments above came from earlier exploratory runs and were not pre-registered. A guarantee set once failed in every period from 2014 onward (down to 0.829 in 2017--19). Re-checking or even retraining once per period still failed in 2017--19. Only online re-checking held 0.90 in every period, which it does by construction, by widening the list when drift was worst (4.73 diagnoses). Reweighting the fully observed test patients to all 8{,}419 test stays left the comparisons intact, although the agent's cost rose from \$72 to \$93. It could not recover the true case mix (sepsis 32\% versus 24\%), consistent with selection into full work-ups depending on severity the measured variables do not capture. In low-resource settings, troponin is the test that cannot be dropped: without it top-1 accuracy falls from 0.557 to 0.430, and cardiac patients' lists grow by 1.6 diagnoses. A \$50 point-of-care menu keeps top-3 accuracy at 0.739.
 
 \begin{table}[t]
-\caption{Pre-registered predictions (commit before running). \checkmark\ held, $\times$ failed, $\sim$ partial.}
+\caption{Pre-registered predictions, committed before the experiments ran. \checkmark\ held, $\times$ failed, $\sim$ partly held. $^{\dagger}$Coverage overshot (0.91--0.94) instead of falling short.}
 \label{tab:prereg}
 \small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{0.78\columnwidth}c}
+\begin{tabular}{p{0.80\columnwidth}c}
 \toprule
 Prediction & \\
 \midrule
-A1 Static certificate fails in a later period & \checkmark \\
-A2 Recalibrating each period keeps coverage & $\times$ \\
-A3 Recalibrate + retrain keeps coverage, smaller sets & $\times$ \\
-A4 Online ACI holds 0.90 with larger sets & $\sim$ \\
-D1--D3 Conclusions survive IPW; case mix not recovered & \checkmark\checkmark\checkmark \\
-M1 Every test menu stays on target after recalibration & $\times$ \\
-M2 Chem/Heme-only sets $\ge 4.5$ labels & \checkmark \\
+A1 A guarantee set once fails in a later period & \checkmark \\
+A2 Re-checking each period keeps coverage & $\times$ \\
+A3 Re-check + retrain keeps coverage, with shorter lists & $\times$ \\
+A4 Online re-checking holds 0.90 with longer lists & $\sim$ \\
+D1 Reweighting changes the agent's coverage $<$2 points & \checkmark \\
+D2 Agent still costs $<$ half of ordering everything & \checkmark \\
+D3 Reweighting cannot recover the true case mix & \checkmark \\
+M1 Every test menu stays on target after re-checking & $\times$ \\
+M2 Chem/Heme-only lists average $\ge$4.5 diagnoses & \checkmark \\
 M3 Dropping troponin hurts cardiac/PE patients most & \checkmark \\
-C1--C3 Synthetic augmentation & \TODO{} \\
+C1 Synthetic data does not beat duplicating real cases & \checkmark \\
+C2 Repeating the synthesis loop does not help & \checkmark \\
+C3 Calibrating on synthetic patients breaks it$^{\dagger}$ & $\times$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 % ======================================================================
 \section{Ethical, Legal and Social Implications}
-\textbf{Race-conscious auditing, race-blind deployment.} U.S.\ rules now require providers to identify decision-support tools whose inputs measure race, sex or age and to mitigate discrimination risk \cite{hhs2024section1557}. My model does not use race as an input; race is used only to audit coverage. The race-specific fix lowered Black patients' coverage rather than raising it, while race-blind, policy-consistent calibration kept every group's interval around the target.
+\textbf{Audit by race; don't decide by race.} U.S.\ rules now require providers to identify decision-support tools whose inputs measure race, sex or age, and to reduce their discrimination risk \cite{hhs2024section1557}. My model does not use race as an input; race is used only to audit coverage. A race-specific cutoff did not help Black patients. Race-blind re-checking on the policy's own stopping points kept every group's interval around the target in MIMIC, but not at eICU without local labels.
 
-\textbf{Equal error is not equal burden.} An ``equity'' stopping rule that equalised miss risk across groups did so by sending Black patients at eICU for every test (\$205 vs.\ \$74) and their coverage fell (0.878 $\rightarrow$ 0.805, $n{=}41$), because full work-ups are exactly the states where the certificate under-covers. Fairness criteria conflict \cite{kleinberg2017tradeoffs}, and extra blood draws are a harm, not just a cost.
+\textbf{Equal error is not equal burden.} The equity rule above tried to equalize miss rates by sending one group for every test. That is extra blood draws, cost and delay for that group, with no measurable benefit here. Fairness criteria can conflict \cite{kleinberg2017tradeoffs}, and the burden of testing is a harm, not just a cost.
 
-\textbf{A self-recalibrating tool is a moving device.} A 90\,\% set excludes the true diagnosis for one patient in ten by design, so clinicians must be able to review its basis \cite{fda2022cds}; bundle-level explanations support that. Periodic recalibration and site re-certification are planned modifications that regulators expect to be specified in advance \cite{fda2024pccp}, and my results show that label-free drift monitors are not enough: three of five never alarmed at eICU and the best took 608 patients.
+\textbf{A self-updating tool is a moving device.} A 90\% list leaves out the true diagnosis for about one patient in ten by design, so clinicians must be able to see why a diagnosis is listed \cite{fda2022cds}; per-test explanations support that. Periodic and site-specific re-checking are model changes that regulators expect to be planned in advance \cite{fda2024pccp}. Label-free monitoring alone was not enough to notice a new hospital.
 
-\textbf{Data.} Cohorts were extracted in BigQuery under the author's PhysioNet credential and analysed locally; only aggregate results are reported, and no patient-level data, synthetic records derived from them, or trained models are released. An AI coding assistant was used for software development.
+\textbf{Data.} Cohorts were extracted in BigQuery under the author's PhysioNet credential and analyzed locally. Only aggregate results are reported; no patient-level data, synthetic records derived from them, or trained models are released. The illustrative patient is a median across 361 patients. An AI coding assistant was used for software development.
 
 % ======================================================================
 \section{Conclusion}
-A conformal differential is only as valid as the match between the states it was calibrated on and the states in which it is used. Learned test-ordering policies, the passage of time, new hospitals and well-meant equity rules all change those states silently. What restored the guarantee in every case was calibration that matches deployment: on the policy's own end states, with continuous outcome feedback, and with a small, group-balanced set of local labels. Simple rules, explained by exact Shapley values, did as well as learning.
+A conformal guarantee is only as valid as the match between the patients it was checked on and the patients it is used on. A test-ordering policy, the passage of time, and a new hospital each changed that match without warning. Re-checking on the policy's own stopping points, continuous outcome feedback, and a small, balanced set of local labels restored it in most settings, though not for the full work-up under time drift. A simple ordering rule, explained by exact Shapley values, did as well as a learned agent.
 
-\textbf{Limitations.} Policies are evaluated only on fully observed stays (18\,\% of MIMIC, 1.6\,\% of eICU), which are sicker; labels are billing or admission codes that may encode biased care; the eICU subset is dominated by two hospitals (47\,\%); the bandit had about 750 training episodes; and the study is retrospective.
+\textbf{Limitations.} Policies are evaluated only on fully observed stays, which are sicker. Labels are billing or admission codes that may reflect biased care. The eICU subset is dominated by two hospitals (47\%). The agent had about 750 training episodes. Many intervals are reported without a multiple-comparison correction. eICU's demographic mix, though not its diagnoses, informed training weights. The study is retrospective.
 
-\textbf{Future work.} The most direct next step is to measure real misdiagnosis rather than code-defined syndromes---patients whose emergency-department diagnosis was later revised---and to evaluate against real clinician ordering sequences in the MC-MED emergency dataset \cite{chen2023mcbec}. Other directions are logic-defined clinical labels to remove coding differences between sites, conformal methods that relax exchangeability \cite{barber2023beyond}, and imaging as an orderable test.
+\textbf{Future work.} The most direct next step is to measure real missed diagnoses (patients whose emergency-department diagnosis was later revised) and to compare against real clinician ordering sequences in the MC-MED emergency dataset \cite{chen2023mcbec}. Other directions are diagnosis definitions based on clinical criteria rather than codes, to remove coding differences between sites; conformal methods that relax the ``similar patients'' condition \cite{barber2023beyond}; and imaging as an orderable test.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}

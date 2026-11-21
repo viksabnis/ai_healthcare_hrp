@@ -9,3 +9,5 @@ synthetic/
 .venv*/
 __pycache__/
 .ipynb_checkpoints/
+# synthcity metric cache (derived from credentialed data)
+workspace/
