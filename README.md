@@ -1,57 +1,76 @@
-# Conformal Test Stewardship
-### A self-calibrating differential-diagnosis engine on MIMIC-IV
+# When the Test Chooses the Test
+### Conformal differential diagnosis and lab-test stewardship in the ICU: MIMIC-IV → eICU
 
-**Clinical question.** At ICU admission, which acute syndrome is this —
-*Sepsis/Shock · Acute cardiac · Respiratory failure · AKI · GI bleed · DKA · Acute neuro · PE · none of these (Other)* —
-and which lab bundle is worth ordering to find out?
+UT Austin *AI in Healthcare*, High-Risk Project. Repository: https://github.com/viksabnis/ai_healthcare_hrp
 
-**Method.** Three layers, each addressing one failure mode of diagnostic AI:
+**Question.** Can an ICU decision aid give a short list of possible diagnoses that contains the true one for ≥ 90 % of
+patients, *and* order lab tests only when they shorten that list, without breaking the guarantee over time, at a
+new hospital, or for any patient group?
 
-| Layer | File | Addresses |
-|---|---|---|
-| Drop-masking DDx estimator | [`src/ddx_estimator.py`](src/ddx_estimator.py) | Informative missingness (“troponin was ordered ⇒ cardiac”) |
-| Adaptive Conformal Inference | [`src/conformal_aci.py`](src/conformal_aci.py) | Over-confident single diagnoses → calibrated **set** with a $1-\alpha$ coverage guarantee, re-calibrated online under 2008→2019 shift |
-| LinUCB stewardship bandit | [`src/bandit_stewardship.py`](src/bandit_stewardship.py) | Defensive over-testing → orders only bundles that shrink the set; penalised for *confident misses* |
+Eight acute syndromes plus *Other*: sepsis/shock, acute cardiac, respiratory failure, AKI, GI bleed, DKA, acute
+neurological event, pulmonary embolism. Four orderable lab bundles: Chem/Heme (\$15), Gas/Lactate (\$35),
+Cardiac/Hepatic (\$65), Metabolic/GI (\$90).
 
-**Data.** MIMIC-IV adult ICU stays via BigQuery (`physionet-data.mimiciv_hosp`, `mimiciv_icu`; credentialed access required).
-Features = demographics + first-6h triage vitals (free) and four orderable first-24h bundles:
-Chem/Heme (\$15) · Gas/Lactate (\$35) · Cardiac/Hepatic/Coag (\$65) · Metabolic/GI (\$90).
+## Headline findings (details in `paper/` and `results/`)
+1. **The policy breaks its own guarantee.** Once the test-ordering policy chooses which tests to run, 90 % coverage drops
+   to ~0.87. Recalibrating on patients processed the way the policy processes them restores it (0.896).
+2. **A learned agent (LinUCB) doesn't beat a two-line rule** ("order the cheapest remaining test"). Exact bundle Shapley
+   values show why: value per dollar falls in the same order as price.
+3. **At a new hospital (eICU) the guarantee fails for every group.** About 100 group-balanced local labels restore it;
+   labelling the most uncertain cases makes it worse.
+4. **13 pre-registered predictions:** 8 held, 4 failed, 1 partly held. See [`PREREGISTRATION.md`](PREREGISTRATION.md)
+   (committed before the experiments ran) and [`results/preregistration_outcomes.md`](results/preregistration_outcomes.md).
 
-## Quickstart
+## Repository layout
+| Path | Contents |
+|---|---|
+| `sql/` | BigQuery cohort extraction for MIMIC-IV v3.1 and eICU-CRD v2.0 |
+| `src/ddx_estimator.py` | Drop-masking differential-diagnosis classifier (learns from partially observed labs) |
+| `src/conformal_aci.py` | Split, Mondrian, policy-consistent and adaptive (ACI) conformal certificates |
+| `src/bandit_stewardship.py` | LinUCB test-ordering agent and rule-based baselines |
+| `src/fairness.py`, `src/transfer.py`, `src/stats.py` | Subgroup audits, MIMIC→eICU transfer, bootstrap / Clopper–Pearson |
+| `src/xai.py` | Exact bundle Shapley, insertion curves, sanity checks, site-shift Shapley |
+| `src/extensions.py` | Pre-registered experiments A (temporal recertification), D (IPW), M (low-resource menus) |
+| `src/synth_loop.py` | Pre-registered experiment C (failure-driven synthetic-data loop, synthcity TVAE/CTGAN) |
+| `src/pipeline.py`, `run_experiment.py` | End-to-end pipeline; writes every table in `results/` |
+| `src/figures.py` | Paper figures → `results/figures/` |
+| `results/` | **Aggregate** results only (CSV/JSON), figures, pre-registration outcomes |
+| `paper/` | ACM `sigconf` LaTeX source (`main.tex`, `references.bib`) |
+| `slides/` | Slide deck (`high_risk_project.pptx`, with speaker notes) and the script that builds it |
+| `notebooks/` | BigQuery extraction notebook; earlier walkthrough notebook (covers the core pipeline only, not XAI or A/D/M/C) |
+
+## Reproducing
+Requires PhysioNet credentialed access to MIMIC-IV and eICU, linked to a Google Cloud project for BigQuery.
 
 ```bash
 pip install -r requirements.txt
 
-# 1. In BigQuery, run sql/extract_mimiciv_cohort.sql and save the result as CSV:
-#    data/mimiciv_cohort.csv   (≈20–30 MB; includes gender, anchor_year_group, is_fully_observed)
+# 1. Run sql/extract_mimiciv_cohort.sql and sql/extract_eicu_cohort.sql in BigQuery
+#    (or notebooks/00_extract_from_bigquery.ipynb) and save the results as
+#    data/mimiciv_cohort.csv and data/eicu_cohort.csv  (data/ is git-ignored).
 
-# 2. Policy comparison table
-python run_experiment.py                      # uses data/mimiciv_cohort.csv
-python run_experiment.py --data_path other.csv
+# 2. Main pipeline + experiments A, D, M  → results/*.csv, results/summary.json
+python run_experiment.py --seeds 5
 
-# 3. Notebook + slide deck (same source file)
-cd notebooks
-jupyter nbconvert --to notebook --execute --inplace conformal_ddx_walkthrough.ipynb
-jupyter nbconvert --to slides --no-input conformal_ddx_walkthrough.ipynb --output conformal_ddx_slides
+# 3. Figures
+python -m src.figures
+
+# 4. Experiment C (needs Python 3.11 + synthcity; opacus pinned for torch compatibility)
+pip install synthcity opacus==1.5.2
+TQDM_DISABLE=1 python -m src.synth_loop
+
+# 5. Slides
+pip install python-pptx && python slides/build_slides.py
 ```
 
-If `data/mimiciv_cohort.csv` is absent, both the script and the notebook run on a MIMIC-shaped synthetic
-stand-in so the pipeline can be verified end-to-end; the console says so explicitly.
+## Data governance
+- **No patient-level data is in this repository.** `data/`, `models/`, `synthetic/` and synthcity's `workspace/` cache
+  are git-ignored. `results/` holds only aggregate statistics (no reported cell has fewer than 11 patients; the smallest is 17); the illustrative
+  patient in the paper is a feature-wise median across 361 patients.
+- Synthetic records and trained models derived from MIMIC-IV/eICU are generated in memory and never saved or released,
+  in line with the PhysioNet Credentialed Health Data Use Agreement.
+- No large language model is used in the method. An AI coding assistant was used for software development.
 
-## Design choices a reviewer will ask about
-- **Train on all stays, evaluate on fully-observed stays.** Drop-masking lets the estimator learn from
-  partially observed labs; bandit training and policy evaluation use only stays where all four bundles were
-  drawn, so every counterfactual "order bundle *k*" has a real value behind it (no imputation).
-- **Chronological split** on `anchor_year_group` → the test set is a genuine multi-year distribution shift.
-- **Acute ICD sub-codes only** (e.g. DKA `E10.1/E11.1`, not all diabetes) + an open-world `Other` class.
-- **Outcome-aware bandit reward**: terminal bonus if the true label is in the final set, doubled penalty
-  for a *confident miss* (|C| = 1 and wrong).
-
-## Key metrics
-- `conformal_coverage` — must stay ≥ 0.90 for every policy (the guarantee).
-- `confident_error_rate` — $P(|C|=1 \wedge Y\notin C)$: the retrospective proxy for **misdiagnosis**.
-- `mean_ddx_set_size` vs `mean_cost_usd` — the stewardship Pareto frontier (λ sweep in the notebook).
-
-## Alternative dataset
-[`alt/synthea/`](alt/synthea/) contains a loader for MITRE's public Synthea 10k COVID-19 cohort — a
-credential-free replication path with a different bundle schema. Not wired into the main pipeline.
+## Citation of data
+Johnson et al., *MIMIC-IV, a freely accessible electronic health record dataset*, Scientific Data 10 (2023).
+Pollard et al., *The eICU Collaborative Research Database*, Scientific Data 5 (2018).

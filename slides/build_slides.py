@@ -223,7 +223,7 @@ bullets(s, [
 text(s, 0.6, 4.25, 12, 1.2, "A guarantee is only as valid as the match between where it was calibrated and where it is used.",
      size=24, bold=True, color=ACCENT)
 text(s, 0.6, 5.5, 12, 1.2, ["Next: real missed diagnoses (ED → discharge revisions) · real clinician ordering (MC-MED) · logic-defined labels across sites",
-                            "Code & paper: [GitHub URL]"], size=16, color=MUTED)
+                            "Code & paper: github.com/viksabnis/ai_healthcare_hrp"], size=16, color=MUTED)
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 prs.save(OUT)
