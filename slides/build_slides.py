@@ -123,7 +123,7 @@ bullets(s, [
     "8 acute syndromes + 'Other' · first-24 h labs in 4 bundles · chronological train / calibrate / test",
     "Exact 95 % confidence intervals · held-out model selection · 5 bandit seeds · paired bootstrap",
     "Explanations evaluated as faithful to data, faithful to model, useful to clinicians",
-    ("10 predictions pre-registered in a timestamped commit before the final experiments", {"bold": True, "color": ACCENT}),
+    ("13 predictions pre-registered in a timestamped commit before the final experiments", {"bold": True, "color": ACCENT}),
 ], w=12)
 
 # 5 ---------------------------------------------------------------- R1
@@ -224,6 +224,16 @@ text(s, 0.6, 4.25, 12, 1.2, "A guarantee is only as valid as the match between w
      size=24, bold=True, color=ACCENT)
 text(s, 0.6, 5.5, 12, 1.2, ["Next: real missed diagnoses (ED → discharge revisions) · real clinician ordering (MC-MED) · logic-defined labels across sites",
                             "Code & paper: github.com/viksabnis/ai_healthcare_hrp"], size=16, color=MUTED)
+
+# Speaker notes = the video script (slides/video_script.md is the single source of truth)
+_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "video_script.md")
+if os.path.exists(_script):
+    import re
+    _secs = re.split(r"\n## ", open(_script).read())[1:]
+    for _slide, _sec in zip(prs.slides, _secs[:len(prs.slides)]):
+        _paras = [l for l in _sec.splitlines()[1:] if l.strip() and not l.startswith(("---", "- [", "#", "|"))]
+        _txt = "\n\n".join(re.sub(r"\*+", "", l).strip() for l in _paras)
+        _slide.notes_slide.notes_text_frame.text = _txt
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 prs.save(OUT)
