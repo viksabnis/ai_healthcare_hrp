@@ -1,0 +1,5 @@
+method,min_window_coverage,share_windows_below_0.85
+Online ACI (pre-registered),0.8749999999999999,0.0
+Quantile tracking (P control),0.8649999999999999,0.0
+Conformal PI control,0.8649999999999999,0.0
+DtACI (expert-weighted ACI),0.8549999999999999,0.0

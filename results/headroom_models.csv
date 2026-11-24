@@ -1,0 +1,14 @@
+model,top1,top3,macro_auc,coverage,set_size,top1_excl_Other,fit_s
+"Perceptron (online, calibrated)",0.42,0.74,0.724,0.883,4.402,0.439,1.7
+"Passive-Aggressive (online, calibrated)",0.47,0.769,0.744,0.892,4.232,0.503,2.0
+Online logistic (SGD),0.53,0.798,0.771,0.878,3.693,0.589,2.6
+Logistic regression,0.532,0.798,0.782,0.877,3.66,0.594,4.8
+MLP (2x128),0.553,0.813,0.792,0.886,3.552,0.614,6.0
+Random forest,0.553,0.796,0.799,0.885,3.99,0.613,2.9
+HGB (current settings),0.565,0.817,0.808,0.887,3.495,0.62,4.3
+"HGB (tuned: 600 it, early stop)",0.572,0.822,0.807,0.892,3.662,0.627,6.5
+HGB 10% train (n=1683),0.536,0.794,0.759,0.904,4.413,0.584,0.0
+HGB 25% train (n=4209),0.538,0.811,0.78,0.889,3.964,0.584,0.0
+HGB 50% train (n=8418),0.555,0.81,0.796,0.895,3.753,0.603,0.0
+HGB 100% train (n=16837),0.563,0.823,0.807,0.885,3.468,0.62,0.0
+"Online logistic, streamed chronologically (partial_fit)",0.493,0.761,0.745,0.877,4.573,0.545,0.0

@@ -242,6 +242,32 @@ C3 Calibrating on synthetic patients breaks it$^{\dagger}$ & $\times$ \\
 \end{tabular}
 \end{table}
 
+\subsection{Exploratory: is the ceiling the model, online learning, or the data?}
+Top-1 accuracy of 0.56 can look low, so after the pre-registered tests I asked where the ceiling comes from (not pre-registered). Table~\ref{tab:headroom} trains eight model families on the same features, without random test hiding, and scores them on the same test patients with all tests available. Online learners did worst: a perceptron \cite{rosenblatt1958perceptron} reached 0.42 and passive-aggressive learning \cite{crammer2006pa} 0.47. Training online logistic regression year by year in time order lost a further 4 points. Every flexible model landed within 2 points of boosted trees, and tuning added under one point. More of the same data barely helped either: ten times more training patients (1{,}683 to 16{,}837) raised top-1 accuracy from 0.536 to 0.563. The limit is what each record contains. The model recognizes sepsis (84\% recall) and cardiac disease (75\%), but rarely recognizes GI bleeding (2\%), pulmonary embolism (6\%) or neurological events (17\%). The inputs include no glucose, consciousness score, d-dimer or imaging, which are exactly the signals those diagnoses need. ``Other'' is involved in 36\% of errors, and billing-code labels add noise. For comparison, a standard MIMIC benchmark that uses 48 hours of full time series reached an average AUC of about 0.77 for diagnosis groups \cite{harutyunyan2019benchmark}, against 0.81 here.
+
+\begin{table}[t]
+\caption{Same features, same test patients, all tests available. List length is at 90\% coverage, calibrated on split B. Exploratory.}
+\label{tab:headroom}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Model & Top-1 & AUC & List \\
+\midrule
+Perceptron (online) & 0.420 & 0.72 & 4.40 \\
+Passive-aggressive (online) & 0.470 & 0.74 & 4.23 \\
+Online logistic, in time order & 0.493 & 0.75 & 4.57 \\
+Logistic regression & 0.532 & 0.78 & 3.66 \\
+Neural network (2 layers) & 0.553 & 0.79 & 3.55 \\
+Random forest & 0.553 & 0.80 & 3.99 \\
+Boosted trees (used here) & 0.565 & 0.81 & 3.50 \\
+Boosted trees, tuned & 0.572 & 0.81 & 3.66 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Better online learning also did not lower the price of tracking drift. On a common stream of patients, I compared the pre-registered online re-checking (ACI) with quantile tracking and conformal PI control \cite{angelopoulos2023pid}, and with DtACI, which combines eight step sizes by exponential weighting \cite{gibbs2024dtaci}. Step sizes were tuned on 2011--13 only. All four held coverage between 0.89 and 0.91 in every later period, with intervals including 0.90. DtACI gave the shortest lists, but only by about 5\% (3.72 versus 3.96 diagnoses in 2014--16; 4.49 versus 4.70 in 2017--19). It paid with a lower worst stretch of 200 consecutive patients (0.855 versus 0.875). No method protected the worst-served group in 2020--22 (0.77--0.81). The longer lists are set by how much the case mix drifts, not by the update rule. Shortening them needs better inputs, not a better online learner.
+
 % ======================================================================
 \section{Ethical, Legal and Social Implications}
 \textbf{Audit by race; don't decide by race.} U.S.\ rules now require providers to identify decision-support tools whose inputs measure race, sex or age, and to reduce their discrimination risk \cite{hhs2024section1557}. My model does not use race as an input; race is used only to audit coverage. A race-specific cutoff did not help Black patients. Race-blind re-checking on the policy's own stopping points kept every group's interval around the target in MIMIC, but not at eICU without local labels.
