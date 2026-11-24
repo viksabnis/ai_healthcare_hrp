@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
@@ -11,6 +13,26 @@ BUNDLE_COLS = {
 }
 
 BASELINE_COLS = ["age", "gender_num", "heart_rate", "sbp", "resp_rate", "spo2", "temp_f"]
+
+# --------------------------------------------------------------------------- experiment B: richer features
+# DDX_FEATURES=base (default, pre-registered) | rich | rich_nounit (rich without ICU type, which encodes the
+# admitting team's working diagnosis). Lists are extended IN PLACE so every importer sees the same feature set.
+FEATURE_SET = os.environ.get("DDX_FEATURES", "base")
+ICU_TYPES = ["medical", "mixed", "cardiac", "cardiac_surgical", "surgical", "neuro"]
+ADMIT_SOURCES = ["ed", "transfer", "procedure"]
+FREE_EXTRA = (["hr_min", "hr_max", "sbp_min", "sbp_max", "map_min", "rr_max", "spo2_min", "temp_min", "temp_max",
+               "gcs_eye_min", "gcs_verbal_min", "gcs_motor_min", "urine_6h", "n_prior_admissions",
+               "hx_diabetes", "hx_heart_failure", "hx_atrial_fib", "hx_stroke", "hx_copd", "hx_ckd", "hx_liver",
+               "hx_cancer", "hx_vte", "hx_gi_bleed"] + [f"admit_{a}" for a in ADMIT_SOURCES])
+UNIT_EXTRA = [f"icu_{u}" for u in ICU_TYPES]
+BUNDLE_EXTRA = {1: ["b1_glucose", "b1_chloride", "b1_anion_gap", "b1_hematocrit"],
+                2: ["b2_po2", "b2_base_excess"],
+                3: ["b3_ddimer", "b3_ntprobnp", "b3_ckmb"],
+                4: ["b4_alt", "b4_alp", "b4_calcium", "b4_magnesium", "b4_phosphate"]}
+if FEATURE_SET.startswith("rich"):
+    BASELINE_COLS.extend(FREE_EXTRA + ([] if FEATURE_SET == "rich_nounit" else UNIT_EXTRA))
+    for _b, _cols in BUNDLE_EXTRA.items():
+        BUNDLE_COLS[_b].extend(_cols)
 
 
 class DropMaskingDDxEstimator:

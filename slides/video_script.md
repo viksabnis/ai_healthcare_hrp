@@ -1,6 +1,6 @@
 # Video script: "When the Test Chooses the Test"
 
-**Target length:** about 8 minutes (≈ 1,250 words at a relaxed 150 words/min). The limit is 5–10 min.
+**Target length:** about 9 minutes (≈ 1,400 words at a relaxed 150 words/min). The limit is 5–10 min.
 **How to use:** read the plain text aloud. *[Bracketed italics]* are cues, not spoken: **[CLICK]** means advance the slide, and *[point]* means move the cursor to that part of the slide. **Bold** marks words to stress.
 The same text is in the PowerPoint speaker notes, so Presenter View shows it while you record.
 
@@ -108,7 +108,15 @@ Finally, synthetic data. Generated patients never beat simply duplicating real o
 
 *[CLICK]*
 
-## Slide 10: Ethics and takeaway (7:15–8:15)
+## Slide 10: Is it the model or the data? (7:15–8:05)
+
+Top-1 accuracy of around 56 percent can sound low, so I checked whether a different learner would help. *[point to the left panel]* I tried eight model families on the same inputs, including the perceptron and other online learners. None beat boosted trees, and ten times more training data added less than three points. Newer online conformal methods shortened the lists by at most five percent.
+
+So the limit is the **data**. *[point to the right panel]* I added bedside information, prior history and wider lab panels, and the lists got 17 to 26 percent shorter. But coverage at the new hospital fell from 0.85 to 0.81, and to 0.76 with ICU type, because these inputs are recorded differently there. Better data made the guarantee **less** portable, which makes local re-checking even more important.
+
+*[CLICK]*
+
+## Slide 11: Ethics and takeaway (8:05–9:05)
 
 Three ethical points.
 
@@ -127,6 +135,6 @@ Next, I'd measure real missed diagnoses and compare against real clinician order
 ## Recording checklist
 - [ ] Replace **[Your Name]** above and **[Author Name]** on slide 1.
 - [ ] Open the PPTX, go to **Slide Show → Presenter View**, and record with Panopto, Zoom or PowerPoint's *Record* (*Record → From Beginning* also captures your slide timings).
-- [ ] Do one practice read with a timer. If you run over 9 minutes, cut the second paragraph on slides 2 and 9 first; they are the easiest to drop.
+- [ ] Do one practice read with a timer. If you run over 9½ minutes, cut the second paragraph on slides 2 and 9 first; they are the easiest to drop.
 - [ ] Upload to Panopto and name the video **Lastname_F** (last name and first initial), as the assignment requires.
 - [ ] Paste the Panopto link into line 29 of `main.tex` in Overleaf.

@@ -170,13 +170,14 @@ def actionability(vals: dict, phi: dict, n: int) -> dict:
 
 
 # --------------------------------------------------------------------------- C. site-shift Shapley
+from .ddx_estimator import BASELINE_COLS as _BASE, BUNDLE_COLS as _BUND
 FEATURE_GROUPS = {
     "Demographics": ["age", "gender_num"],
-    "Vitals": ["heart_rate", "sbp", "resp_rate", "spo2", "temp_f"],
-    "Chem/Heme": ["b1_wbc", "b1_hemoglobin", "b1_platelets", "b1_sodium", "b1_potassium", "b1_creatinine", "b1_bun"],
-    "Gas/Lactate": ["b2_lactate", "b2_ph_abg", "b2_pco2"],
-    "Cardiac/Hepatic": ["b3_troponin_t", "b3_bilirubin", "b3_ast", "b3_inr"],
-    "Metabolic/GI": ["b4_albumin", "b4_lipase", "b4_bicarbonate"],
+    "Vitals": [c for c in _BASE if c not in ("age", "gender_num")],   # + bedside/context extras under DDX_FEATURES=rich
+    "Chem/Heme": list(_BUND[1]),
+    "Gas/Lactate": list(_BUND[2]),
+    "Cardiac/Hepatic": list(_BUND[3]),
+    "Metabolic/GI": list(_BUND[4]),
 }
 
 

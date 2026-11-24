@@ -1,0 +1,93 @@
+{
+  "n_mimic": 33674,
+  "n_mimic_fully_obs": 6093,
+  "n_eicu": 66754,
+  "n_eicu_fully_obs": 1068,
+  "eicu_hospitals_fully_obs": 34,
+  "eicu_top2_hospital_share": 0.4700374531835206,
+  "weights_max": 1.6242775006595285,
+  "lambda_star": 0.001,
+  "k_star": 3,
+  "selection_rule": "cheapest with top3 >= All-bundles top3 - 0.01 on split B",
+  "bandit_seed_sd": {
+    "top1": 0.0034,
+    "top3": 0.0015,
+    "cost": 5.0097
+  },
+  "disentangle": {
+    "random_state_in_period": 0.8996036988110965,
+    "random_state_test": 0.8859470468431772,
+    "linucb_end_state_in_period": 0.8916776750330251,
+    "linucb_end_state_test": 0.8866259334691107,
+    "linucb_policy_cert_test": 0.8968092328581126
+  },
+  "transfer": {
+    "shift_auc": {
+      "values_native": 1.0,
+      "missingness": 1.0,
+      "values_imputed": 0.9992035159716344,
+      "values_complete_features": 0.954898807948817
+    },
+    "em_classes_at_bound": 6,
+    "mimic_test_full_cov": 0.8764426340801086,
+    "mimic_test_full_size": 2.6401900882552614,
+    "eicu_raw_cov": 0.7640449438202247,
+    "eicu_raw_size": 2.8623595505617976
+  },
+  "xai": {
+    "efficiency_error": 8.881784197001252e-16,
+    "randomisation": {
+      "mean_abs_phi_real": 0.389030323602625,
+      "mean_abs_phi_randomised": 0.3198121747001584,
+      "per_patient_rank_corr_median": 0.0,
+      "global_rank_real": [
+        "Cardiac/Hepatic",
+        "Chem/Heme",
+        "Metabolic/GI",
+        "Gas/Lactate"
+      ],
+      "global_rank_randomised": [
+        "Cardiac/Hepatic",
+        "Metabolic/GI",
+        "Gas/Lactate",
+        "Chem/Heme"
+      ]
+    },
+    "actionability": {
+      "p_top_bundle_fixes_top1": 0.0923285811269518,
+      "p_random_bundle_fixes_top1": 0.07111337406653088,
+      "p_any_single_bundle_fixes_top1": 0.15750169721656485
+    },
+    "shapley_policy_k": 3,
+    "site_shift": {
+      "total_gap": -0.11239769025988389,
+      "explained_by_covariates": 1.1102230246251565e-16,
+      "residual": -0.112397690259884,
+      "v_empty": 0.8764426340801086,
+      "v_all": 0.8764426340801087,
+      "efficiency_error": 7.860465750519907e-19,
+      "max_weight": 47.49274262148376
+    }
+  },
+  "temporal": {
+    "coverage": {
+      "Online ACI": 0.8993,
+      "Recalibrate + retrain": 0.8901,
+      "Rolling recalibration": 0.8929,
+      "Static": 0.8843
+    },
+    "mean_set_size": {
+      "Online ACI": 3.1366,
+      "Recalibrate + retrain": 2.7193,
+      "Rolling recalibration": 2.9947,
+      "Static": 2.8178
+    }
+  },
+  "ipw": {
+    "propensity_auc": 0.7149879323161958,
+    "ess": 656.253387921504,
+    "n_fully_observed": 1473,
+    "n_all": 8419,
+    "max_weight": 7.2172879770390725
+  }
+}

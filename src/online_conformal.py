@@ -227,11 +227,11 @@ if __name__ == "__main__":
     from .fairness import target_marginals_from
     HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     P = Pipeline(os.path.join(HERE, "data", "mimiciv_cohort.csv"), os.path.join(HERE, "data", "eicu_cohort.csv"),
-                 os.path.join(HERE, "results"))
+                 os.environ.get("DDX_RESULTS", os.path.join(HERE, "results")))
     P.step_data()
     tm = target_marginals_from(P.eicu_all, P.train)
     tab, local, tuning, chosen = run(P.mimic, tm, seed=P.seed)
-    out = os.path.join(HERE, "results")
+    out = os.environ.get("DDX_RESULTS", os.path.join(HERE, "results")); os.makedirs(out, exist_ok=True)
     tab.to_csv(os.path.join(out, "online_conformal.csv"), index=False)
     local.to_csv(os.path.join(out, "online_conformal_local.csv"), index=False)
     tuning.to_csv(os.path.join(out, "online_conformal_tuning.csv"), index=False)

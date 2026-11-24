@@ -18,7 +18,10 @@ Cardiac/Hepatic (\$65), Metabolic/GI (\$90).
    values show why: value per dollar falls in the same order as price.
 3. **At a new hospital (eICU) the guarantee fails for every group.** About 100 group-balanced local labels restore it;
    labelling the most uncertain cases makes it worse.
-4. **13 pre-registered predictions:** 8 held, 4 failed, 1 partly held. See [`PREREGISTRATION.md`](PREREGISTRATION.md)
+4. **Exploratory: it's the data, not the learner.** Eight model families (including perceptron and online learners) and
+   newer online conformal methods (PID control, DtACI) barely change the results. Richer inputs (bedside, history, wider
+   lab panels) shorten lists by 17–26 % but make the guarantee *less* portable (eICU coverage 0.85 → 0.81 → 0.76).
+5. **13 pre-registered predictions:** 8 held, 4 failed, 1 partly held. See [`PREREGISTRATION.md`](PREREGISTRATION.md)
    (committed before the experiments ran) and [`results/preregistration_outcomes.md`](results/preregistration_outcomes.md).
 
 ## Repository layout
@@ -32,6 +35,8 @@ Cardiac/Hepatic (\$65), Metabolic/GI (\$90).
 | `src/xai.py` | Exact bundle Shapley, insertion curves, sanity checks, site-shift Shapley |
 | `src/extensions.py` | Pre-registered experiments A (temporal recertification), D (IPW), M (low-resource menus) |
 | `src/synth_loop.py` | Pre-registered experiment C (failure-driven synthetic-data loop, synthcity TVAE/CTGAN) |
+| `src/headroom.py`, `src/online_conformal.py` | Exploratory: model-family / learning-curve check; quantile tracking, conformal PI control, DtACI |
+| `sql/extract_*_extra_features.sql`, `src/compare_feature_sets.py` | Exploratory experiment B: richer inputs (`DDX_FEATURES=rich` or `rich_nounit`), results in `results/rich*/` |
 | `src/pipeline.py`, `run_experiment.py` | End-to-end pipeline; writes every table in `results/` |
 | `src/figures.py` | Paper figures → `results/figures/` |
 | `results/` | **Aggregate** results only (CSV/JSON), figures, pre-registration outcomes |
@@ -59,7 +64,14 @@ python -m src.figures
 pip install synthcity opacus==1.5.2
 TQDM_DISABLE=1 python -m src.synth_loop
 
-# 5. Slides
+# 5. Exploratory analyses
+python -m src.headroom && python -m src.online_conformal
+#    Experiment B: also save the extra-feature extracts as data/*_extra_features.csv, then
+DDX_FEATURES=rich_nounit python run_experiment.py --results_dir results/rich_nounit
+DDX_FEATURES=rich        python run_experiment.py --results_dir results/rich
+python -m src.compare_feature_sets
+
+# 6. Slides
 pip install python-pptx && python slides/build_slides.py
 ```
 

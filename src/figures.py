@@ -127,9 +127,48 @@ def fig_site_shift(R, out, summary_json=None):
     _save(fig, out, "fig_site_shift")
 
 
+def fig_headroom(R, out):
+    """Exploratory: (a) model family barely matters; (b) richer inputs shorten lists but travel worse."""
+    hm = pd.read_csv(os.path.join(R, "headroom_models.csv"))
+    keep = ["Perceptron (online, calibrated)", "Passive-Aggressive (online, calibrated)", "Online logistic (SGD)",
+            "Logistic regression", "MLP (2x128)", "Random forest", "HGB (current settings)"]
+    short = ["Percep-\ntron", "Passive-\naggr.", "Online\nlogistic", "Logistic", "Neural\nnet", "Random\nforest", "Boosted\ntrees"]
+    hm = hm.set_index("model").loc[keep]
+    cmp_ = pd.read_csv(os.path.join(R, "feature_set_comparison.csv"), index_col=0)
+    fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.3), gridspec_kw={"width_ratios": [1.35, 1]})
+    cols = [C["grey"]] * 3 + [C["blue"]] * 4
+    a.bar(range(len(keep)), hm.top1, color=cols)
+    a.set_xticks(range(len(keep))); a.set_xticklabels(short)
+    a.set_ylim(0.3, 0.65); a.set_ylabel("Top-1 accuracy (all tests)")
+    a.set_title("(a) Same inputs: the learner barely matters (grey = online)")
+    for i, v in enumerate(hm.top1):
+        a.text(i, v + 0.005, f"{v:.2f}", ha="center", fontsize=6)
+    labs = ["Base", "Bedside+", "+ICU type"]
+    x = np.arange(3)
+    lst = cmp_.loc["list_len_all_tests"].astype(float).values
+    eic = cmp_.loc["eicu_coverage_full_bundle"].astype(float).values
+    b.bar(x - 0.2, lst, 0.4, color=C["blue"], label="List length, MIMIC (left)")
+    b.set_ylim(0, 6.0); b.set_ylabel("Diagnoses on the list")
+    for i, v in enumerate(lst):
+        b.text(i - 0.2, v + 0.08, f"{v:.2f}", ha="center", fontsize=6)
+    b2 = b.twinx(); b2.grid(False)
+    b2.plot(x, eic, "o-", color=C["red"], label="Coverage at eICU (right)")
+    b2.axhline(0.90, ls="--", c="k", lw=0.7); b2.set_ylim(0.60, 1.0); b2.set_ylabel("Coverage at new hospital")
+    b2.text(-0.45, 0.905, "target 0.90", ha="left", fontsize=6); b.set_xlim(-0.5, 2.6)
+    for i, v in enumerate(eic):
+        b2.text(i + 0.1, v + 0.012, f"{v:.2f}", color=C["red"], fontsize=6)
+    b2.spines["right"].set_visible(True)
+    b.set_xticks(x); b.set_xticklabels(labs)
+    b.set_title("(b) Richer inputs: shorter lists, worse portability")
+    h1, l1 = b.get_legend_handles_labels(); h2, l2 = b2.get_legend_handles_labels()
+    b.legend(h1 + h2, l1 + l2, loc="upper right", frameon=False)
+    fig.tight_layout()
+    _save(fig, out, "fig_headroom")
+
+
 def main(results_dir="results"):
     out = os.path.join(results_dir, "figures")
-    for f in (fig_disentangle, fig_frontier, fig_label_budget, fig_bundle_shapley, fig_site_shift):
+    for f in (fig_disentangle, fig_frontier, fig_label_budget, fig_bundle_shapley, fig_site_shift, fig_headroom):
         try:
             f(results_dir, out); print("wrote", f.__name__)
         except FileNotFoundError as e:

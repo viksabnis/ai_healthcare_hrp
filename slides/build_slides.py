@@ -207,7 +207,16 @@ bullets(s, [
     ("Synthetic data: ", {"bold": True}), "   " + synth_line,
 ], w=12, size=17)
 
-# 10 --------------------------------------------------------------- ethics & takeaway
+# 10 --------------------------------------------------------------- model or data? (exploratory)
+s = slide("Is it the model or the data? The data", kicker="EXPLORATORY", notes="")
+img(s, "fig_headroom.png", 0.6, 1.45, w=12.1)
+text(s, 0.6, 5.35, 12.2, 2.0, [
+    (("Learner: ", {"bold": True}), ("8 model families, incl. perceptron and online learners: none beats boosted trees · newer online conformal trims lists ≤ 5 %", {})),
+    (("Data: ", {"bold": True}), ("bedside, history and wider lab panels: lists 17–26 % shorter, top-1 up to 0.62", {})),
+    (("But: ", {"bold": True, "color": ACCENT}), ("coverage at the new hospital falls 0.85 → 0.81 → 0.76 — better data, less portable guarantee", {"color": ACCENT})),
+], size=17)
+
+# 11 --------------------------------------------------------------- ethics & takeaway
 s = slide("Takeaway — match calibration to deployment", kicker="ETHICS & FUTURE", notes="""
 Three ethical points. First, audit fairness by race, but don't use race in the tool — the race-specific fix made things
 worse. Second, equal error isn't equal burden: an equity rule sent Black patients for every test and didn't help them.

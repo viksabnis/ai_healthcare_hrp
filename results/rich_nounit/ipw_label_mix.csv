@@ -1,0 +1,10 @@
+syndrome_label,all_stays,fully_obs_unweighted,fully_obs_ipw
+Acute_Cardiac,0.139,0.245,0.245
+Acute_Kidney_Injury,0.014,0.017,0.021
+Acute_Neuro,0.228,0.075,0.115
+DKA_Metabolic,0.022,0.012,0.012
+GI_Bleed,0.029,0.031,0.034
+Other,0.255,0.124,0.135
+Pulmonary_Embolism,0.023,0.045,0.05
+Resp_Failure,0.052,0.078,0.065
+Sepsis_Shock,0.237,0.373,0.322

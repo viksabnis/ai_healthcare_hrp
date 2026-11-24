@@ -36,7 +36,32 @@ PHYSIO_RANGES = {
     "b2_lactate": (0.1, 30), "b2_ph_abg": (6.5, 8.0), "b2_pco2": (5, 200), "b3_troponin_t": (0, 100),
     "b3_bilirubin": (0, 80), "b3_ast": (1, 40000), "b3_inr": (0.5, 25), "b4_albumin": (0.5, 7),
     "b4_lipase": (1, 20000), "b4_bicarbonate": (2, 60),
+    # experiment B extras (only present under DDX_FEATURES=rich*)
+    "hr_min": (20, 250), "hr_max": (20, 250), "sbp_min": (40, 300), "sbp_max": (40, 300), "map_min": (20, 200),
+    "rr_max": (4, 70), "spo2_min": (50, 100), "temp_min": (85, 110), "temp_max": (85, 110), "urine_6h": (0, 5000),
+    "b1_glucose": (10, 2000), "b1_chloride": (50, 150), "b1_anion_gap": (0, 60), "b1_hematocrit": (5, 75),
+    "b2_po2": (10, 700), "b2_base_excess": (-40, 40), "b3_ddimer": (0, 100000), "b3_ntprobnp": (0, 100000),
+    "b3_ckmb": (0, 1000), "b4_alt": (1, 20000), "b4_alp": (1, 5000), "b4_calcium": (2, 20), "b4_magnesium": (0.2, 10),
+    "b4_phosphate": (0.2, 20),
 }
+
+
+def merge_extra_features(df: pd.DataFrame, cohort_path: str) -> pd.DataFrame:
+    """Experiment B: left-join <cohort>_extra_features.csv on stay_id and one-hot the categorical context columns.
+    Rows, labels and splits are unchanged (the join never adds or drops stays)."""
+    from .ddx_estimator import FEATURE_SET, ICU_TYPES, ADMIT_SOURCES
+    if not FEATURE_SET.startswith("rich"):
+        return df
+    extra = pd.read_csv(cohort_path.replace("_cohort.csv", "_extra_features.csv"))
+    extra = extra.drop_duplicates("stay_id")
+    for u in ICU_TYPES:
+        extra[f"icu_{u}"] = (extra["icu_type"] == u).astype(float)
+    for a in ADMIT_SOURCES:
+        extra[f"admit_{a}"] = (extra["admit_source"] == a).astype(float)
+    n = len(df)
+    df = df.merge(extra.drop(columns=["icu_type", "admit_source"]), on="stay_id", how="left")
+    assert len(df) == n
+    return df
 
 
 def clean_cohort(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
@@ -70,7 +95,8 @@ class Pipeline:
 
     # ------------------------------------------------------------------ 1. data
     def step_data(self):
-        raw_m, raw_e = pd.read_csv(self.mimic_path), pd.read_csv(self.eicu_path)
+        raw_m = merge_extra_features(pd.read_csv(self.mimic_path), self.mimic_path)
+        raw_e = merge_extra_features(pd.read_csv(self.eicu_path), self.eicu_path)
         self.mimic, rep_m = clean_cohort(raw_m)
         self.eicu_all, rep_e = clean_cohort(raw_e)
         self.mimic = self.mimic.sort_values(["anchor_year_group", "stay_id"]).reset_index(drop=True)

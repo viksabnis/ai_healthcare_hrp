@@ -5,6 +5,7 @@ import numpy as np, pandas as pd
 warnings.filterwarnings("ignore")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+RES = os.environ.get("DDX_RESULTS", os.path.join(ROOT, "results")); os.makedirs(RES, exist_ok=True)
 from src.pipeline import Pipeline
 from src.ddx_estimator import DropMaskingDDxEstimator
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
@@ -16,7 +17,7 @@ from sklearn.preprocessing import StandardScaler, LabelEncoder
 from sklearn.pipeline import make_pipeline
 from sklearn.metrics import roc_auc_score
 
-P = Pipeline(os.path.join(ROOT, "data", "mimiciv_cohort.csv"), os.path.join(ROOT, "data", "eicu_cohort.csv"), os.path.join(ROOT, "results"))
+P = Pipeline(os.path.join(ROOT, "data", "mimiciv_cohort.csv"), os.path.join(ROOT, "data", "eicu_cohort.csv"), RES)
 P.step_data()
 F = DropMaskingDDxEstimator().feature_cols
 enc = LabelEncoder().fit(P.mimic["syndrome_label"])
@@ -89,4 +90,4 @@ print("\n", out.to_string(index=False))
 print("\nPer-class recall (HGB current, full bundles):\n", cls.round(3).to_string(index=False))
 print(f"\nShare of top-1 errors that involve 'Other' (true or predicted): {other_share:.3f}")
 print(f"Majority-class top-1: {np.bincount(yte).max()/len(yte):.3f}")
-out.to_csv(os.path.join(ROOT, "results", "headroom_models.csv"), index=False); cls.to_csv(os.path.join(ROOT, "results", "headroom_classes.csv"), index=False)
+out.to_csv(os.path.join(RES, "headroom_models.csv"), index=False); cls.to_csv(os.path.join(RES, "headroom_classes.csv"), index=False)

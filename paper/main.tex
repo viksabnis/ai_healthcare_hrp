@@ -19,7 +19,7 @@
 \email{\TODO{email}}
 
 \begin{abstract}
-Diagnostic error kills or permanently disables an estimated 795{,}000 Americans each year, and ordering tests ``just in case'' adds cost and harm of its own. I built a system that gives intensive-care clinicians a short list of possible diagnoses that is \emph{guaranteed} to contain the true one for at least 90 of every 100 patients, and that orders laboratory tests only when they shorten the list. Then I tried to break the guarantee, using 33{,}674 ICU admissions from MIMIC-IV and a second hospital network, eICU, that the model never trained on. Three findings stand out. First, once the system chooses which tests to order, the 90\% promise no longer holds; re-checking it on patients processed the way the system processes them restores it. Second, a learned test-ordering agent did not beat a two-line rule (``order the cheapest remaining test''), and exact Shapley explanations show why: each test's value per dollar falls in the same order as its price. Third, at the new hospital the guarantee failed for every patient group, mostly for reasons the measured data cannot explain; about 100 local labels, sampled evenly across groups, brought it back, while labelling the most uncertain cases made it worse. I pre-registered thirteen predictions before the final experiments; eight held, four failed and one partly held, and I report every miss.
+Diagnostic error kills or permanently disables an estimated 795{,}000 Americans each year, and ordering tests ``just in case'' adds cost and harm of its own. I built a system that gives intensive-care clinicians a short list of possible diagnoses that is \emph{guaranteed} to contain the true one for at least 90 of every 100 patients, and that orders laboratory tests only when they shorten the list. Then I tried to break the guarantee, using 33{,}674 ICU admissions from MIMIC-IV and a second hospital network, eICU, that the model never trained on. Three findings stand out. First, once the system chooses which tests to order, the 90\% promise no longer holds; re-checking it on patients processed the way the system processes them restores it. Second, a learned test-ordering agent did not beat a two-line rule (``order the cheapest remaining test''), and exact Shapley explanations show why: each test's value per dollar falls in the same order as its price. Third, at the new hospital the guarantee failed for every patient group, mostly for reasons the measured data cannot explain; about 100 local labels, sampled evenly across groups, brought it back, while labelling the most uncertain cases made it worse. The limit on accuracy lies in the data, not the learner: eight model families, including online learners such as the perceptron, did no better. Adding richer bedside, history and laboratory data shortened the lists by up to a quarter, but the guarantee then held even less well at the new hospital (coverage 0.76--0.81). I pre-registered thirteen predictions before the final experiments; eight held, four failed and one partly held, and I report every miss.
 \end{abstract}
 
 \keywords{conformal prediction, differential diagnosis, test stewardship, distribution shift, fairness, explainable AI, MIMIC-IV, eICU}
@@ -268,6 +268,39 @@ Boosted trees, tuned & 0.572 & 0.81 & 3.66 \\
 
 Better online learning also did not lower the price of tracking drift. On a common stream of patients, I compared the pre-registered online re-checking (ACI) with quantile tracking and conformal PI control \cite{angelopoulos2023pid}, and with DtACI, which combines eight step sizes by exponential weighting \cite{gibbs2024dtaci}. Step sizes were tuned on 2011--13 only. All four held coverage between 0.89 and 0.91 in every later period, with intervals including 0.90. DtACI gave the shortest lists, but only by about 5\% (3.72 versus 3.96 diagnoses in 2014--16; 4.49 versus 4.70 in 2017--19). It paid with a lower worst stretch of 200 consecutive patients (0.855 versus 0.875). No method protected the worst-served group in 2020--22 (0.77--0.81). The longer lists are set by how much the case mix drifts, not by the update rule. Shortening them needs better inputs, not a better online learner.
 
+So I added the missing signals (exploratory). The new inputs were a second extract for the same patients, so splits and labels are unchanged:
+\begin{itemize}
+  \item at the bedside: vital-sign minimum and maximum values, Glasgow Coma Scale components and urine output over 6 hours, plus how the patient was admitted;
+  \item history: diagnoses from \emph{earlier} admissions;
+  \item lab bundles: wider panels at the same prices (glucose, chloride, anion gap, hematocrit; pO$_2$, base excess; d-dimer, NT-proBNP, CK-MB; liver enzymes, calcium, magnesium, phosphate);
+  \item separately, the type of ICU the patient was admitted to.
+\end{itemize}
+Treatments that reveal the diagnosis, such as vasopressors or ventilation, were excluded. Table~\ref{tab:richer} shows the results. Without ICU type, the lists became 17\% shorter (2.95 versus 3.56 diagnoses with all tests), but top-1 accuracy rose only from 0.557 to 0.570. ICU type added the most (0.624, 2.64 diagnoses), and almost all of its gain was for neurological patients (recall 0.18 to 0.57). That is because ICU type records the admitting team's working diagnosis: the model is borrowing clinicians' judgment. Learning curves still rose with these inputs (0.59 to 0.64 from 10\% to 100\% of the training data), so more data would now help a little.
+
+None of the main findings went away, and portability got \emph{worse}. With richer inputs, eICU coverage fell from 0.853 to 0.813 without ICU type and to 0.764 with it. Reweighting by measured variables again explained none of the drop. The new inputs are recorded differently at the two sites: temperature is missing for 93\% of eICU stays (8\% in MIMIC), the consciousness score for half, and ICU types and admission routes are organized differently. Coverage for Black patients in MIMIC fell to 0.795 (CI 0.710--0.864). The set-once guarantee still failed in 2017--19 (0.833 and 0.865). Exact Shapley values still fell in price order, so the explanation-only policy was again cheapest-first. With ICU type, the agent learned to order almost nothing (\$4 per patient), because the bedside information already carried most of the signal. Without it, the agent's stopping points under-covered in later years even after re-checking on them (0.871), because drift over time now dominated. So that fix depends on the inputs. Richer inputs buy shorter lists where the model was built, at the price of a guarantee that travels less well.
+
+\begin{table}[t]
+\caption{Experiment B (exploratory): same patients and splits, richer inputs. ``Bedside+'' = bedside, history and wider lab panels. MIMIC test patients unless noted; eICU uses the MIMIC certificate without re-checking.}
+\label{tab:richer}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+ & Base & Bedside+ & +ICU type \\
+\midrule
+Top-1, all tests & 0.557 & 0.570 & 0.624 \\
+Top-3, all tests & 0.808 & 0.836 & 0.872 \\
+List length, all tests & 3.56 & 2.95 & 2.64 \\
+Top-1, no tests & 0.322 & 0.381 & 0.527 \\
+Coverage, later years & 0.880 & 0.885 & 0.886 \\
+Coverage, Black (agent) & 0.863 & 0.795 & 0.838 \\
+eICU coverage & 0.853 & 0.813 & 0.764 \\
+eICU coverage, Black & 0.817 & 0.746 & 0.789 \\
+Online list, 2017--19 & 4.73 & 4.19 & 3.44 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 % ======================================================================
 \section{Ethical, Legal and Social Implications}
 \textbf{Audit by race; don't decide by race.} U.S.\ rules now require providers to identify decision-support tools whose inputs measure race, sex or age, and to reduce their discrimination risk \cite{hhs2024section1557}. My model does not use race as an input; race is used only to audit coverage. A race-specific cutoff did not help Black patients. Race-blind re-checking on the policy's own stopping points kept every group's interval around the target in MIMIC, but not at eICU without local labels.
@@ -280,9 +313,9 @@ Better online learning also did not lower the price of tracking drift. On a comm
 
 % ======================================================================
 \section{Conclusion}
-A conformal guarantee is only as valid as the match between the patients it was checked on and the patients it is used on. A test-ordering policy, the passage of time, and a new hospital each changed that match without warning. Re-checking on the policy's own stopping points, continuous outcome feedback, and a small, balanced set of local labels restored it in most settings, though not for the full work-up under time drift. A simple ordering rule, explained by exact Shapley values, did as well as a learned agent.
+A conformal guarantee is only as valid as the match between the patients it was checked on and the patients it is used on. A test-ordering policy, the passage of time, and a new hospital each changed that match without warning. Re-checking on the policy's own stopping points, continuous outcome feedback, and a small, balanced set of local labels restored it in most settings, though not for the full work-up under time drift. A simple ordering rule, explained by exact Shapley values, did as well as a learned agent. Richer inputs made the lists shorter but the guarantee less portable, so better data raises the need for local re-checking rather than removing it.
 
-\textbf{Limitations.} Policies are evaluated only on fully observed stays, which are sicker. Labels are billing or admission codes that may reflect biased care. The eICU subset is dominated by two hospitals (47\%). The agent had about 750 training episodes. Many intervals are reported without a multiple-comparison correction. eICU's demographic mix, though not its diagnoses, informed training weights. The study is retrospective.
+\textbf{Limitations.} Policies are evaluated only on fully observed stays, which are sicker. Labels are billing or admission codes that may reflect biased care. The eICU subset is dominated by two hospitals (47\%). The agent had about 750 training episodes. Many intervals are reported without a multiple-comparison correction. eICU's demographic mix, though not its diagnoses, informed training weights. The richer-input and model-comparison analyses are exploratory, and several new inputs are recorded differently at eICU. The study is retrospective.
 
 \textbf{Future work.} The most direct next step is to measure real missed diagnoses (patients whose emergency-department diagnosis was later revised) and to compare against real clinician ordering sequences in the MC-MED emergency dataset \cite{chen2023mcbec}. Other directions are diagnosis definitions based on clinical criteria rather than codes, to remove coding differences between sites; conformal methods that relax the ``similar patients'' condition \cite{barber2023beyond}; and imaging as an orderable test.
 

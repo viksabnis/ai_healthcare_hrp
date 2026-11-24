@@ -1,0 +1,31 @@
+,metric,order,bundles_revealed,value
+0,ptrue,Shapley order,0,0.29099962033295973
+1,ptrue,Shapley order,1,0.42631531266089157
+2,ptrue,Shapley order,2,0.4644830697199246
+3,ptrue,Shapley order,3,0.4859956839171371
+4,ptrue,Shapley order,4,0.48639806328532076
+5,ptrue,random order (mean of 24),0,0.2909996203329596
+6,ptrue,random order (mean of 24),1,0.35695026035909905
+7,ptrue,random order (mean of 24),2,0.4104333647458931
+8,ptrue,random order (mean of 24),3,0.4528372215033407
+9,ptrue,random order (mean of 24),4,0.48639806328532087
+10,ptrue,reverse Shapley order,0,0.29099962033295973
+11,ptrue,reverse Shapley order,1,0.30960926783077997
+12,ptrue,reverse Shapley order,2,0.349367911142929
+13,ptrue,reverse Shapley order,3,0.39591095501532336
+14,ptrue,reverse Shapley order,4,0.48639806328532076
+15,top1,Shapley order,0,0.38085539714867617
+16,top1,Shapley order,1,0.5234215885947047
+17,top1,Shapley order,2,0.5478615071283096
+18,top1,Shapley order,3,0.5641547861507128
+19,top1,Shapley order,4,0.5695858791581806
+20,top1,random order (mean of 24),0,0.3808553971486763
+21,top1,random order (mean of 24),1,0.4650373387644266
+22,top1,random order (mean of 24),2,0.5168590178773476
+23,top1,random order (mean of 24),3,0.5541412084181943
+24,top1,random order (mean of 24),4,0.5695858791581808
+25,top1,reverse Shapley order,0,0.38085539714867617
+26,top1,reverse Shapley order,1,0.42498302783435166
+27,top1,reverse Shapley order,2,0.47657841140529533
+28,top1,reverse Shapley order,3,0.528173794976239
+29,top1,reverse Shapley order,4,0.5695858791581806
