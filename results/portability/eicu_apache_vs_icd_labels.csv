@@ -1,0 +1,10 @@
+syndrome_label,Acute_Cardiac,Acute_Kidney_Injury,Acute_Neuro,DKA_Metabolic,GI_Bleed,Other,Pulmonary_Embolism,Resp_Failure,Sepsis_Shock
+Acute_Cardiac,31,<11,<11,<11,<11,53,<11,14,<11
+Acute_Kidney_Injury,<11,31,<11,<11,<11,<11,<11,<11,<11
+Acute_Neuro,<11,<11,15,<11,<11,17,<11,<11,<11
+DKA_Metabolic,<11,<11,<11,12,<11,<11,<11,<11,<11
+GI_Bleed,<11,<11,<11,<11,28,<11,<11,<11,<11
+Other,<11,<11,<11,<11,<11,44,<11,<11,<11
+Pulmonary_Embolism,<11,<11,<11,<11,<11,<11,<11,<11,<11
+Resp_Failure,<11,<11,<11,<11,<11,23,<11,66,<11
+Sepsis_Shock,<11,<11,<11,<11,<11,45,<11,51,197

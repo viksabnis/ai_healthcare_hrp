@@ -213,8 +213,9 @@ img(s, "fig_headroom.png", 0.6, 1.45, w=12.1)
 text(s, 0.6, 5.35, 12.2, 2.0, [
     (("Learner: ", {"bold": True}), ("8 model families, incl. perceptron and online learners: none beats boosted trees · newer online conformal trims lists ≤ 5 %", {})),
     (("Data: ", {"bold": True}), ("bedside, history and wider lab panels: lists 17–26 % shorter, top-1 up to 0.62", {})),
-    (("But: ", {"bold": True, "color": ACCENT}), ("coverage at the new hospital falls 0.85 → 0.81 → 0.76 — better data, less portable guarantee", {"color": ACCENT})),
-], size=17)
+    (("But: ", {"bold": True, "color": ACCENT}), ("coverage at the new hospital falls 0.85 → 0.81 → 0.76; inputs chosen to travel recover only part (0.84)", {"color": ACCENT})),
+    (("Why: ", {"bold": True}), ("eICU's two label sources agree on only 62 % of patients; with MIMIC-style codes coverage rises 0.86 → 0.89", {})),
+], size=16)
 
 # 11 --------------------------------------------------------------- ethics & takeaway
 s = slide("Takeaway — match calibration to deployment", kicker="ETHICS & FUTURE", notes="""

@@ -1,0 +1,114 @@
+{
+ "icd_label_available_share": 0.649812734082397,
+ "n_icd": 694,
+ "apache_icd_agreement": 0.622478386167147,
+ "rule": {
+  "gap_threshold": 0.25,
+  "site_structure": [
+   "icu_medical",
+   "icu_mixed",
+   "icu_cardiac",
+   "icu_cardiac_surgical",
+   "icu_surgical",
+   "icu_neuro",
+   "admit_ed",
+   "admit_transfer",
+   "admit_procedure"
+  ],
+  "unavailable_at_eicu": [
+   "n_prior_admissions",
+   "b3_ddimer",
+   "b3_ntprobnp"
+  ],
+  "availability_gap": {
+   "temp_min": [
+    0.928,
+    0.066
+   ],
+   "temp_max": [
+    0.928,
+    0.066
+   ],
+   "gcs_eye_min": [
+    0.972,
+    0.506
+   ],
+   "gcs_verbal_min": [
+    0.97,
+    0.502
+   ],
+   "gcs_motor_min": [
+    0.969,
+    0.505
+   ],
+   "urine_6h": [
+    0.859,
+    0.519
+   ],
+   "b1_anion_gap": [
+    0.969,
+    0.704
+   ],
+   "b2_base_excess": [
+    0.536,
+    0.237
+   ],
+   "b4_magnesium": [
+    0.947,
+    0.509
+   ],
+   "b4_phosphate": [
+    0.923,
+    0.335
+   ]
+  },
+  "hidden_groups": [
+   [
+    "temp_min",
+    "temp_max"
+   ],
+   [
+    "gcs_eye_min",
+    "gcs_verbal_min",
+    "gcs_motor_min"
+   ],
+   [
+    "urine_6h"
+   ],
+   [
+    "n_prior_admissions"
+   ],
+   [
+    "admit_ed",
+    "admit_transfer",
+    "admit_procedure"
+   ],
+   [
+    "icu_medical",
+    "icu_mixed",
+    "icu_cardiac",
+    "icu_cardiac_surgical",
+    "icu_surgical",
+    "icu_neuro"
+   ],
+   [
+    "b1_anion_gap"
+   ],
+   [
+    "b2_base_excess"
+   ],
+   [
+    "b3_ddimer"
+   ],
+   [
+    "b3_ntprobnp"
+   ],
+   [
+    "b4_magnesium"
+   ],
+   [
+    "b4_phosphate"
+   ]
+  ]
+ }
+}

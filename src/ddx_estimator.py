@@ -41,8 +41,14 @@ class DropMaskingDDxEstimator:
     Prevents the model from exploiting MIMIC-IV's informative missingness (MNAR) as a cheat code.
     """
 
-    def __init__(self, n_augmentations: int = 4, random_state: int = 42):
+    def __init__(self, n_augmentations: int = 4, random_state: int = 42, feature_cols: list | None = None,
+                 extra_drop_groups: list | None = None):
+        """feature_cols: optional subset of inputs (portability experiment).
+        extra_drop_groups: optional lists of NON-bundle columns, each hidden at random (p=0.5 per row) in every
+        augmented copy, so the model also learns to predict without them (portability experiment).
+        Defaults reproduce the pre-registered estimator exactly (same RNG sequence)."""
         self.n_augmentations = n_augmentations
+        self.extra_drop_groups = extra_drop_groups or []
         self.rng = np.random.default_rng(random_state)
         self.label_encoder = LabelEncoder()
         self.model = HistGradientBoostingClassifier(
@@ -51,14 +57,17 @@ class DropMaskingDDxEstimator:
             max_depth=6,
             random_state=random_state,
         )
-        self.feature_cols = BASELINE_COLS + [c for cols in BUNDLE_COLS.values() for c in cols]
+        self.feature_cols = feature_cols or BASELINE_COLS + [c for cols in BUNDLE_COLS.values() for c in cols]
+
+    def _bcols(self, cols):
+        return [c for c in cols if c in self.feature_cols]
 
     def _apply_bundle_mask(self, X_df: pd.DataFrame, active_bundles: list[int]) -> np.ndarray:
         """Masks out any bundle not in active_bundles with NaN."""
         X_masked = X_df[self.feature_cols].copy()
         for b_id, cols in BUNDLE_COLS.items():
             if b_id not in active_bundles:
-                X_masked[cols] = np.nan
+                X_masked[self._bcols(cols)] = np.nan
         return X_masked.to_numpy(dtype=np.float32)
 
     def fit(self, df: pd.DataFrame, target_col: str = "syndrome_label", sample_weight: np.ndarray | None = None):
@@ -74,7 +83,10 @@ class DropMaskingDDxEstimator:
             # Randomly drop each bundle independently with p=0.5 per row
             for b_id, cols in BUNDLE_COLS.items():
                 drop_mask = self.rng.random(len(df)) < 0.5
-                X_copy.loc[drop_mask, cols] = np.nan
+                X_copy.loc[drop_mask, self._bcols(cols)] = np.nan
+            for grp in self.extra_drop_groups:
+                drop_mask = self.rng.random(len(df)) < 0.5
+                X_copy.loc[drop_mask, self._bcols(grp)] = np.nan
             X_aug_list.append(X_copy.to_numpy(dtype=np.float32))
             y_aug_list.append(y_encoded)
 

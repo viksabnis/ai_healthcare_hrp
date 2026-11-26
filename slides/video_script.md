@@ -1,6 +1,6 @@
 # Video script: "When the Test Chooses the Test"
 
-**Target length:** about 9 minutes (≈ 1,400 words at a relaxed 150 words/min). The limit is 5–10 min.
+**Target length:** about 9½ minutes (≈ 1,430 words at a relaxed 150 words/min). The limit is 5–10 min.
 **How to use:** read the plain text aloud. *[Bracketed italics]* are cues, not spoken: **[CLICK]** means advance the slide, and *[point]* means move the cursor to that part of the slide. **Bold** marks words to stress.
 The same text is in the PowerPoint speaker notes, so Presenter View shows it while you record.
 
@@ -108,15 +108,15 @@ Finally, synthetic data. Generated patients never beat simply duplicating real o
 
 *[CLICK]*
 
-## Slide 10: Is it the model or the data? (7:15–8:05)
+## Slide 10: Is it the model or the data? (7:15–8:20)
 
 Top-1 accuracy of around 56 percent can sound low, so I checked whether a different learner would help. *[point to the left panel]* I tried eight model families on the same inputs, including the perceptron and other online learners. None beat boosted trees, and ten times more training data added less than three points. Newer online conformal methods shortened the lists by at most five percent.
 
-So the limit is the **data**. *[point to the right panel]* I added bedside information, prior history and wider lab panels, and the lists got 17 to 26 percent shorter. But coverage at the new hospital fell from 0.85 to 0.81, and to 0.76 with ICU type, because these inputs are recorded differently there. Better data made the guarantee **less** portable, which makes local re-checking even more important.
+So the limit is the **data**. *[point to the right panel]* I added bedside information, prior history and wider lab panels, and the lists got 17 to 26 percent shorter. But coverage at the new hospital fell from 0.85 to 0.81, and to 0.76 with ICU type, because these inputs are recorded differently there. Better data made the guarantee **less** portable. Choosing inputs that are recorded the same way at both hospitals won back only part of it. And the main reason is the labels: eICU's two diagnosis sources agree on only 62 percent of patients, and when I relabelled eICU with the same codes as MIMIC, coverage rose to 0.89. Local re-checking matters more, not less.
 
 *[CLICK]*
 
-## Slide 11: Ethics and takeaway (8:05–9:05)
+## Slide 11: Ethics and takeaway (8:20–9:20)
 
 Three ethical points.
 

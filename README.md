@@ -37,6 +37,7 @@ Cardiac/Hepatic (\$65), Metabolic/GI (\$90).
 | `src/synth_loop.py` | Pre-registered experiment C (failure-driven synthetic-data loop, synthcity TVAE/CTGAN) |
 | `src/headroom.py`, `src/online_conformal.py` | Exploratory: model-family / learning-curve check; quantile tracking, conformal PI control, DtACI |
 | `sql/extract_*_extra_features.sql`, `src/compare_feature_sets.py` | Exploratory experiment B: richer inputs (`DDX_FEATURES=rich` or `rich_nounit`), results in `results/rich*/` |
+| `sql/extract_eicu_icd_labels.sql`, `src/portability.py` | Exploratory: eICU relabelled from ICD codes (MIMIC code groups); portability-aware input sets → `results/portability/` |
 | `src/pipeline.py`, `run_experiment.py` | End-to-end pipeline; writes every table in `results/` |
 | `src/figures.py` | Paper figures → `results/figures/` |
 | `results/` | **Aggregate** results only (CSV/JSON), figures, pre-registration outcomes |
@@ -70,6 +71,7 @@ python -m src.headroom && python -m src.online_conformal
 DDX_FEATURES=rich_nounit python run_experiment.py --results_dir results/rich_nounit
 DDX_FEATURES=rich        python run_experiment.py --results_dir results/rich
 python -m src.compare_feature_sets
+DDX_FEATURES=rich python -m src.portability     # needs data/eicu_icd_labels.csv from sql/extract_eicu_icd_labels.sql
 
 # 6. Slides
 pip install python-pptx && python slides/build_slides.py

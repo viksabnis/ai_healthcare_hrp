@@ -1,0 +1,5 @@
+,MIMIC,eICU
+B1 b1_wbc,0.96,0.846
+B2 b2_lactate,0.568,0.283
+B3 b3_troponin_t,0.277,0.041
+B4 b4_bicarbonate,0.968,0.83
