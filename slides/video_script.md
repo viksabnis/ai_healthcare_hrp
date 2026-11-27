@@ -2,6 +2,7 @@
 
 **Target length:** about 9½ minutes (≈ 1,430 words at a relaxed 150 words/min). The limit is 5–10 min.
 **How to use:** read the plain text aloud. *[Bracketed italics]* are cues, not spoken: **[CLICK]** means advance the slide, and *[point]* means move the cursor to that part of the slide. **Bold** marks words to stress.
+**Voice:** the narration presents the work from the system's perspective ("the system…", "the study…"), matching the paper. Only the opening line names the author.
 The same text is in the PowerPoint speaker notes, so Presenter View shows it while you record.
 
 Pronunciation: *conformal* = con-FOR-mal · *Shapley* = SHAP-lee · *LinUCB* = "lin-U-C-B" · *eICU* = "e-I-C-U" · *MIMIC* = "mimic".
@@ -10,29 +11,29 @@ Pronunciation: *conformal* = con-FOR-mal · *Shapley* = SHAP-lee · *LinUCB* = "
 
 ## Slide 1: Title (0:00–0:25)
 
-Hi, I'm [Your Name], and this is my high-risk project for AI in Healthcare: "When the Test Chooses the Test."
+Hello. This is "When the Test Chooses the Test," a high-risk project for AI in Healthcare by [Your Name].
 
-The question is simple. Can an AI system give ICU clinicians a short list of possible diagnoses that is **guaranteed** to contain the right one? And does that guarantee survive real hospital conditions? The short answer: mostly, **no**. And the ways it breaks turned out to be the most useful part of the project.
+The question is simple. Can an AI system give ICU clinicians a short list of possible diagnoses that is **guaranteed** to contain the right one? And does that guarantee survive real hospital conditions? The short answer: mostly, **no**. And the ways it breaks turned out to be the most useful result.
 
 *[CLICK]*
 
 ## Slide 2: Why it matters (0:25–1:15)
 
-Why does this matter? A 2024 study from Johns Hopkins estimates that about **795,000** Americans die or are permanently disabled by diagnostic error every year. Four of the top five conditions behind that harm are stroke, sepsis, pneumonia and blood clots, which are exactly the acute presentations we see in the ICU.
+Why does this matter? A 2024 study from Johns Hopkins estimates that about **795,000** Americans die or are permanently disabled by diagnostic error every year. Four of the top five conditions behind that harm are stroke, sepsis, pneumonia and blood clots, which are exactly the acute presentations seen in the ICU.
 
 There's an opposite failure too: ordering every test "just in case." That costs money, means more blood draws, and delays care. And globally, the Lancet Commission found that almost **half** the world has little or no access to diagnostic tests at all.
 
-I see these as one problem: **uncalibrated uncertainty**. If you don't know how wide your list of possible diagnoses should be, you can't know when to stop testing.
+The system treats these as one problem: **uncalibrated uncertainty**. Without knowing how wide the list of possible diagnoses should be, there is no principled point at which to stop testing.
 
 *[CLICK]*
 
 ## Slide 3: The idea (1:15–2:05)
 
-Here's the system. *[point to the "Estimator" box]* A boosted-tree model predicts which of eight acute syndromes, or "Other," a patient has, using vital signs plus whatever lab bundles have been ordered. I trained it with lab results randomly hidden, so it works at every stage of a work-up.
+Here's the system. *[point to the "Estimator" box]* A boosted-tree model predicts which of eight acute syndromes, or "Other," a patient has, using vital signs plus whatever lab bundles have been ordered. It is trained with lab results randomly hidden, so it works at every stage of a work-up.
 
 *[point to the "Certificate" and "Differential set" boxes]* Next, conformal prediction turns its probabilities into a list (say sepsis, cardiac, or pulmonary embolism) with a guarantee: the true diagnosis is on the list for at least **90 percent** of patients.
 
-*[point to the diamond and the orange box]* Then a policy decides whether to order the next bundle, which costs fifteen to ninety dollars, or to stop. I compared a learned agent, a contextual bandit called LinUCB, against simple rules.
+*[point to the diamond and the orange box]* Then a policy decides whether to order the next bundle, which costs fifteen to ninety dollars, or to stop. The study compares a learned agent, a contextual bandit called LinUCB, against simple rules.
 
 The guarantee has one catch: it only holds if new patients **resemble** the ones it was calibrated on. This whole project is about testing that catch.
 
@@ -40,11 +41,11 @@ The guarantee has one catch: it only holds if new patients **resemble** the ones
 
 ## Slide 4: Data and method (2:05–2:45)
 
-The data is real. MIMIC-IV gives me **33,674** adult ICU admissions from Boston, from 2008 to 2022. eICU, from more than 200 US hospitals, gives me **66,754** patients whose diagnoses the model never learned from. I accessed both through BigQuery under my PhysioNet credential, and I report only aggregate results.
+The data is real. MIMIC-IV provides **33,674** adult ICU admissions from Boston, from 2008 to 2022. eICU, from more than 200 US hospitals, provides **66,754** patients whose diagnoses the model never learned from. Both were accessed through BigQuery under a PhysioNet credential, and only aggregate results are reported.
 
 Splits are chronological, so testing happens on later years. Every coverage number has an exact confidence interval, and settings were chosen on a separate split.
 
-Most importantly, before the final experiments I committed **thirteen predictions** to a timestamped git commit, so you can check which bets I won and which I lost.
+Most importantly, before the final experiments, **thirteen predictions** were committed to a timestamped git record, so anyone can check which bets were won and which were lost.
 
 *[CLICK]*
 
@@ -76,11 +77,11 @@ So why would a simple rule win? The explanations answer that.
 
 ## Slide 7: Explanations, tested (4:25–5:20)
 
-For each patient I computed exact Shapley values: how many diagnoses each test bundle **removed** from the list. With only four bundles there are just sixteen combinations, so no approximation is needed.
+For each patient, the system computes exact Shapley values: how many diagnoses each test bundle **removed** from the list. With only four bundles there are just sixteen combinations, so no approximation is needed.
 
 *[point to the left panel]* Per hundred dollars, the cheap chemistry-and-hematology bundle removes almost four diagnoses, and value per dollar falls in exactly the order that price rises. So the best order really **is** cheapest-first. A policy built only from the explanations turns out to be identical to that rule.
 
-*[point to the three lines at the bottom]* I checked the explanations against the course's three criteria. **Faithful to the data:** *[point to the right panel]* ordering tests in Shapley order raises the probability of the true diagnosis faster than random or reverse order. **Faithful to the model:** the values add up exactly, and per-patient rankings change almost completely when the model is retrained on shuffled labels. **Useful:** the top-ranked bundle corrects the diagnosis 25 percent of the time, versus 14 percent for a random one.
+*[point to the three lines at the bottom]* The explanations are checked against the course's three criteria. **Faithful to the data:** *[point to the right panel]* ordering tests in Shapley order raises the probability of the true diagnosis faster than random or reverse order. **Faithful to the model:** the values add up exactly, and per-patient rankings change almost completely when the model is retrained on shuffled labels. **Useful:** the top-ranked bundle corrects the diagnosis 25 percent of the time, versus 14 percent for a random one.
 
 *[CLICK]*
 
@@ -100,19 +101,19 @@ Is that because eICU patients look different? Mostly, no. Reweighting MIMIC to m
 
 Now the bets: thirteen predictions, committed before the experiments ran. **Eight held, four failed, one partly held.**
 
-Over time: a guarantee set once failed from 2014 onward, as I predicted. I also predicted that recalibrating, or even retraining, once per period would fix it. **Wrong.** Both still failed in 2017 to 2019. Only online, patient-by-patient recalibration held 90 percent in every period, by widening the lists when drift was worst.
+Over time: a guarantee set once failed from 2014 onward, as predicted. The study also predicted that recalibrating, or even retraining, once per period would fix it. **Wrong.** Both still failed in 2017 to 2019. Only online, patient-by-patient recalibration held 90 percent in every period, by widening the lists when drift was worst.
 
-Reweighting to all patients, not just the 18 percent with complete labs, left the conclusions intact. And in low-resource test menus, troponin is the test you can't drop: without it, top-1 accuracy falls from 56 to 43 percent.
+Reweighting to all patients, not just the 18 percent with complete labs, left the conclusions intact. And in low-resource test menus, troponin is the test that can't be dropped: without it, top-1 accuracy falls from 56 to 43 percent.
 
-Finally, synthetic data. Generated patients never beat simply duplicating real ones, and repeating the loop didn't help. I predicted that calibrating on synthetic patients would break the guarantee. Instead it **overshot**, to 91 to 94 percent, with lists up to 40 percent longer. That's not unsafe, but it's no longer useful.
+Finally, synthetic data. Generated patients never beat simply duplicating real ones, and repeating the loop didn't help. The prediction was that calibrating on synthetic patients would break the guarantee. Instead it **overshot**, to 91 to 94 percent, with lists up to 40 percent longer. That's not unsafe, but it's no longer useful.
 
 *[CLICK]*
 
 ## Slide 10: Is it the model or the data? (7:15–8:20)
 
-Top-1 accuracy of around 56 percent can sound low, so I checked whether a different learner would help. *[point to the left panel]* I tried eight model families on the same inputs, including the perceptron and other online learners. None beat boosted trees, and ten times more training data added less than three points. Newer online conformal methods shortened the lists by at most five percent.
+Top-1 accuracy of around 56 percent can sound low, so the study checked whether a different learner would help. *[point to the left panel]* Eight model families were tried on the same inputs, including the perceptron and other online learners. None beat boosted trees, and ten times more training data added less than three points. Newer online conformal methods shortened the lists by at most five percent.
 
-So the limit is the **data**. *[point to the right panel]* I added bedside information, prior history and wider lab panels, and the lists got 17 to 26 percent shorter. But coverage at the new hospital fell from 0.85 to 0.81, and to 0.76 with ICU type, because these inputs are recorded differently there. Better data made the guarantee **less** portable. Choosing inputs that are recorded the same way at both hospitals won back only part of it. And the main reason is the labels: eICU's two diagnosis sources agree on only 62 percent of patients, and when I relabelled eICU with the same codes as MIMIC, coverage rose to 0.89. Local re-checking matters more, not less.
+So the limit is the **data**. *[point to the right panel]* Adding bedside information, prior history and wider lab panels made the lists 17 to 26 percent shorter. But coverage at the new hospital fell from 0.85 to 0.81, and to 0.76 with ICU type, because these inputs are recorded differently there. Better data made the guarantee **less** portable. Choosing inputs that are recorded the same way at both hospitals won back only part of it. And the main reason is the labels: eICU's two diagnosis sources agree on only 62 percent of patients, and when eICU is relabelled with the same codes as MIMIC, coverage rises to 0.89. Local re-checking matters more, not less.
 
 *[CLICK]*
 
@@ -128,7 +129,7 @@ Third: **a self-recalibrating tool is a moving medical device.** The FDA expects
 
 *[point to the blue sentence]* So the one-sentence takeaway: **a guarantee is only as valid as the match between where it was calibrated and where it's used.**
 
-Next, I'd measure real missed diagnoses and compare against real clinician ordering in the MC-MED emergency dataset. The code and paper are on GitHub. Thank you.
+The next step is to measure real missed diagnoses and compare the system against real clinician ordering in the MC-MED emergency dataset. The code and paper are on GitHub. Thank you.
 
 ---
 
