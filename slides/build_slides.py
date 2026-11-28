@@ -74,7 +74,7 @@ if os.path.exists(p):
 s = prs.slides.add_slide(BLANK)
 text(s, 0.8, 2.0, 11.8, 1.2, "When the Test Chooses the Test", size=44, bold=True)
 text(s, 0.8, 3.1, 11.8, 0.8, "Conformal differential diagnosis under adaptive testing, drift, and site shift", size=24, color=ACCENT)
-text(s, 0.8, 4.4, 11.8, 1.2, ["[Author Name]  ·  AI in Healthcare — High-Risk Project", "MIMIC-IV (33,674 ICU admissions) · eICU (66,754 patients)"], size=18, color=MUTED)
+text(s, 0.8, 4.4, 11.8, 1.2, ["Vikram Sabnis  ·  AI in Healthcare — High-Risk Project", "MIMIC-IV (33,674 ICU admissions) · eICU (66,754 patients)"], size=18, color=MUTED)
 
 # 2 ---------------------------------------------------------------- why
 s = slide("Misdiagnosis and over-testing are the same failure", kicker="WHY IT MATTERS", notes="")
@@ -91,7 +91,7 @@ text(s, 0.6, 5.4, 12, 0.8, [(("Root cause: ", {"bold": True, "color": ACCENT}),
 s = slide("A guaranteed differential + a test-ordering policy", kicker="THE IDEA", notes="")
 img(s, "fig_workflow.png", 0.6, 1.55, h=5.6)
 bullets(s, [
-    "Estimator trained with random test removal → valid at every stage of a work-up",
+    "Model trained with random test removal → valid at every stage of a work-up",
     "Conformal set: P(true diagnosis ∈ set) ≥ 90 % — if patients resemble the calibration set",
     "4 orderable bundles: $15 · $35 · $65 · $90",
     "Policy: learned bandit vs. simple rules",

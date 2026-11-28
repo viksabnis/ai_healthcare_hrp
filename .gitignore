@@ -11,3 +11,6 @@ __pycache__/
 .ipynb_checkpoints/
 # synthcity metric cache (derived from credentialed data)
 workspace/
+# video recordings (submitted via Panopto, not the repo)
+*.webm
+*.mp4
