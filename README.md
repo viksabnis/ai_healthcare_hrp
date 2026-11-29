@@ -12,14 +12,15 @@ neurological event, pulmonary embolism. Four orderable lab bundles: Chem/Heme (\
 Cardiac/Hepatic (\$65), Metabolic/GI (\$90).
 
 ## Headline findings (details in `paper/` and `results/`)
+*Findings 1–3 below come from the initial exploratory study; only the 13 predictions in Finding 5 were pre-registered.*
+
 1. **The policy breaks its own guarantee.** Once the test-ordering policy chooses which tests to run, 90 % coverage drops
    to ~0.87. Recalibrating on patients processed the way the policy processes them restores it (0.896).
 2. **A learned agent (LinUCB) doesn't beat a two-line rule** ("order the cheapest remaining test"). Exact bundle Shapley
-   values show why: value per dollar falls in the same order as price.
-3. **At a new hospital (eICU) the guarantee falls below target for White and Black patients** (0.855 and 0.817; Other/Unknown n = 36 has a wide interval including 0.90). About 100 group-balanced local labels restore worst-group coverage (~0.90, with wider lists); labelling the most uncertain cases makes it worse.
-4. **Exploratory: it's the data, not the learner.** Six model families (eight models, including perceptron and online learners) and
-   newer online conformal methods (PID control, DtACI) barely change the results (< 4% average list reduction). Richer inputs (bedside, history, wider
-   lab panels) shorten lists by 17–26 % but make the guarantee *less* portable (eICU coverage 0.85 → 0.81 → 0.76). Relabelling eICU with MIMIC's ICD code groups lifts base-input coverage to 0.89 (though with lower top-1 and more `Other` cases).
+   values show why: under the assumed \$15–\$90 bundle prices, value per dollar falls in the same order as price.
+3. **At a new hospital (eICU) the guarantee falls below target for White and Black patients** (0.855 and 0.817; Other/Unknown n = 36 has a wide interval including 0.90). About 100 group-balanced local labels lift worst-group coverage near target (0.897, with wider lists); labelling the most uncertain cases makes it worse.
+4. **Exploratory follow-ups: it's the data, not the learner.** Six model families (eight models, including perceptron and online learners) never beat boosted trees, and newer online conformal methods (PID control, DtACI) trim lists by < 4 % on average. Richer inputs (bedside, history, wider
+   lab panels) shorten lists by 17–26 % but make the guarantee *less* portable (eICU coverage 0.85 → 0.81 → 0.76). Relabelling eICU with MIMIC's ICD code groups lifts base-input coverage to 0.89 (though with lower top-1 and more `Other` cases, affected by both code-crosswalk differences and APACHE-conditioned `Other` subsampling).
 5. **13 pre-registered predictions:** 8 held, 4 failed, 1 partly held. See [`PREREGISTRATION.md`](PREREGISTRATION.md)
    (committed before the experiments ran) and [`results/preregistration_outcomes.md`](results/preregistration_outcomes.md).
 
@@ -57,14 +58,11 @@ pip install -r requirements.txt
 # 2. Main pipeline + experiments A, D, M  → results/*.csv, results/summary.json
 python run_experiment.py --seeds 5
 
-# 3. Figures
-python -m src.figures
-
-# 4. Experiment C (needs Python 3.11 + synthcity; opacus pinned for torch compatibility)
+# 3. Experiment C (needs Python 3.11 + synthcity; opacus pinned for torch compatibility)
 pip install synthcity opacus==1.5.2
 TQDM_DISABLE=1 python -m src.synth_loop
 
-# 5. Exploratory analyses
+# 4. Exploratory analyses (run before src.figures if regenerating fig_headroom)
 python -m src.headroom && python -m src.online_conformal
 #    Experiment B: also save the extra-feature extracts as data/*_extra_features.csv, then
 DDX_FEATURES=rich_nounit python run_experiment.py --results_dir results/rich_nounit
@@ -72,13 +70,16 @@ DDX_FEATURES=rich        python run_experiment.py --results_dir results/rich
 python -m src.compare_feature_sets
 DDX_FEATURES=rich python -m src.portability     # needs data/eicu_icd_labels.csv from sql/extract_eicu_icd_labels.sql
 
+# 5. Figures (note: composite vignette table is generated via Pipeline.step_vignette())
+python -m src.figures
+
 # 6. Slides
 pip install python-pptx && python slides/build_slides.py
 ```
 
 ## Data governance
 - **No patient-level data is in this repository.** `data/`, `models/`, `synthetic/` and synthcity's `workspace/` cache
-  are git-ignored. `results/` holds only aggregate statistics (no reported cell has fewer than 11 patients; the smallest is 12); the illustrative
+  are git-ignored. `results/` holds only aggregate statistics: all reported subgroup strata have `n ≥ 12` (cross-tabulation cells and label-mix shares with `< 11` patients are suppressed as `<11`, and `eICU_ICD` shares are rounded to two decimals to prevent marginal reconstruction; rare-event rates such as confident errors are computed over those `n ≥ 12` strata). The illustrative
   patient in the paper is a feature-wise median across 361 patients.
 - Synthetic records and trained models derived from MIMIC-IV/eICU are generated in memory and never saved or released,
   in line with the PhysioNet Credentialed Health Data Use Agreement.

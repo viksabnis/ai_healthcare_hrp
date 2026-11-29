@@ -1,10 +1,9 @@
 """
 Builds slides/high_risk_project.pptx (16:9) from the aggregate figures in results/figures, with speaker notes
-timed for an ~8-minute recording. Opens in PowerPoint, Keynote, or Google Slides (File > Import slides).
+timed for an ~9-minute recording. Opens in PowerPoint, Keynote, or Google Slides (File > Import slides).
 
     python slides/build_slides.py
 """
-import json
 import os
 
 from pptx import Presentation
@@ -105,11 +104,11 @@ bullets(s, [
 # 4 ---------------------------------------------------------------- data & design
 s = slide("Real data, honest design, bets placed in advance", kicker="DATA & METHOD", notes="")
 bullets(s, [
-    "MIMIC-IV: 33,674 adult ICU admissions (2008–2022) · eICU: 66,754 patients (diagnoses never trained on)",
-    "8 acute syndromes + 'Other' · first-24 h labs in 4 bundles · chronological train / calibrate / test",
+    "MIMIC-IV: 33,674 adult ICU admissions (2008–2022; 18 % fully observed) · eICU: 66,754 patients (1.6 %; unseen labels)",
+    "8 acute syndromes + 'Other' (subsampled ~15 %) · first-24 h labs in 4 bundles · chronological train / cal / test",
     "Exact 95 % confidence intervals · held-out model selection · 5 agent seeds · paired bootstrap",
     "Explanations evaluated as faithful to data, faithful to model, useful to clinicians",
-    ("13 predictions pre-registered in a timestamped commit before the final experiments", {"bold": True, "color": ACCENT}),
+    ("Findings 1–3 exploratory; 13 predictions pre-registered in a timestamped commit before follow-up tests", {"bold": True, "color": ACCENT}),
 ], w=12)
 
 # 5 ---------------------------------------------------------------- R1
@@ -130,7 +129,7 @@ bullets(s, [
     "… but −8 pts top-1, −6 pts top-3 (CIs exclude 0)",
     "Unstable: cost $35–$161 across 5 seeds",
     "Cheapest-first matches or exceeds most agent settings and seeds",
-    ("Why? Value per dollar falls exactly as cost rises (next slide)", {"bold": True, "color": ACCENT}),
+    ("Why? Under $15–$90 bundle prices, value per dollar falls as cost rises (next slide)", {"bold": True, "color": ACCENT}),
 ], x=7.4, y=1.9, w=5.5, size=18)
 
 # 7 ---------------------------------------------------------------- XAI checks
@@ -149,7 +148,7 @@ bullets(s, [
     "eICU coverage: White 0.855 · Black 0.817 (both CIs < 0.90; Other/Unknown 0.861, wide CI)",
     "Measured differences explain none of the drop (+0.009 of −0.021) → coding or troponin-assay differences",
     "Troponin bundle worth half as much at eICU (0.66 → 0.33 diagnoses removed)",
-    ("~100 group-balanced labels restore it (wider lists); 'most uncertain' makes it worse", {"bold": True, "color": ACCENT}),
+    ("~100 group-balanced labels lift worst group near 0.90 (wider lists); 'most uncertain' makes it worse", {"bold": True, "color": ACCENT}),
 ], x=7.1, y=1.9, w=5.8, size=18)
 
 # 9 ---------------------------------------------------------------- prereg
@@ -168,15 +167,15 @@ img(s, "fig_headroom.png", 0.6, 1.45, w=12.1)
 text(s, 0.6, 5.35, 12.2, 2.0, [
     (("Learner: ", {"bold": True}), ("8 models (6 families), incl. perceptron & online learners: none beats boosted trees · newer online conformal trims lists < 4 % on avg", {})),
     (("Data: ", {"bold": True}), ("richer inputs: lists 17–26 % shorter, but eICU coverage falls 0.85 → 0.81 → 0.76 (recording differences)", {})),
-    (("Labels: ", {"bold": True, "color": ACCENT}), ("eICU's two label sources agree on 62 %; MIMIC-style codes lift base coverage 0.86 → 0.89 (richer stays 0.82–0.83; more 'Other')", {"color": ACCENT})),
+    (("Labels: ", {"bold": True, "color": ACCENT}), ("eICU's two label sources agree on 62 % (n=694); MIMIC codes lift base coverage 0.86 → 0.89 (richer 0.82–0.83; more 'Other')", {"color": ACCENT})),
 ], size=16)
 
 # 11 --------------------------------------------------------------- ethics & takeaway
 s = slide("Takeaway — match calibration to deployment", kicker="ETHICS & FUTURE", notes="")
 bullets(s, [
-    "Race excluded from inputs and audited; age & sex used and audited (HHS §1557: all MIMIC CIs include 0.90)",
+    "Race excluded from inputs (used in training marginals & audits); age & sex audited (HHS §1557: base MIMIC CIs include 0.90)",
     "Equal error ≠ equal burden: an equity rule sent Black patients (and small Other/Unknown) for every test ($205 vs $85 without it) with no benefit",
-    "A self-recalibrating tool is a moving device: pre-specify updates (FDA PCCP); label-free monitors aren't enough",
+    "A self-recalibrating tool is a moving device: pre-specify device updates (FDA PCCP); label-free monitors detect shift late or unreliably",
 ], w=12, size=17)
 text(s, 0.6, 4.25, 12, 1.2, "A guarantee is only as valid as the match between where it was calibrated and where it is used.",
      size=24, bold=True, color=ACCENT)

@@ -265,11 +265,11 @@ class Pipeline:
             k, n = int(m["covered"].sum()), len(y); lo, hi = clopper_pearson(k, n)
             rows.append({"case": label, "period": period, "states": states, "coverage": k / n, "ci_lo": lo, "ci_hi": hi,
                          "mean_set_size": m["mean_set_size"], "n": n})
-        add("in-period, random states", "B (2011–16)", "random", self.conf_rs, PB_rs, self.yB)
+        add("in-period, random states", "B (2011–19)", "random", self.conf_rs, PB_rs, self.yB)
         add("later years, random states", "test", "random", self.conf_rs, PT_rs, self.yT)
         for name in [f"LinUCB (λ={self.lam_star})", f"Cheapest-first (k={self.k_star})", "All bundles"]:
             rB, rT = self.roll_B[name], self.roll_T[name]
-            add(f"in-period, {name} end states", "B (2011–16)", name, self.conf_rs, rB["probs"], self.yB)
+            add(f"in-period, {name} end states", "B (2011–19)", name, self.conf_rs, rB["probs"], self.yB)
             add(f"later years, {name} end states", "test", name, self.conf_rs, rT["probs"], self.yT)
             add(f"  fix: stage-Mondrian cert", "test", name, self.conf_stage, rT["probs"], self.yT, rT["n_bundles"])
             add(f"  fix: policy-consistent cert", "test", name, self.conf_pc[name], rT["probs"], self.yT)

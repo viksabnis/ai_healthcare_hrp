@@ -1,6 +1,6 @@
 # Video script: "When the Test Chooses the Test"
 
-**Target length:** about 8½–9¼ minutes (≈ 1,121 spoken words). The limit is 5–10 min.
+**Target length:** about 9 minutes (≈ 1,142 spoken words). The limit is 5–10 min.
 **Pace:** timings assume about 125 words a minute, the pace measured from the 11-minute recording (pauses included). Even at the slowest pace in that recording (about 115 words a minute) this script stays under 10 minutes.
 **How to use:** read the plain text aloud. *[Bracketed italics]* are cues, not spoken: **[CLICK]** means advance the slide, and *[point]* means move the cursor to that part of the slide. **Bold** marks words to stress.
 **Voice:** the narration presents the work from the system's perspective ("the system…", "the study…"), matching the paper. Only the opening line names the author.
@@ -14,7 +14,7 @@ Pronunciation: *conformal* = con-FOR-mal · *Shapley* = SHAP-lee · *eICU* = "e-
 
 Hello. This is "When the Test Chooses the Test," a high-risk project for AI in Healthcare by Vikram Sabnis.
 
-Can an AI system give ICU clinicians a short list of diagnoses that is **guaranteed** to contain the right one, and does that guarantee survive real hospital conditions? Mostly, **no**. How it breaks is the main result.
+Can an AI system give ICU clinicians a short list of diagnoses that is **guaranteed** to contain the right one, and does that guarantee survive real hospital conditions? Without adaptation, **no**. How it breaks—and what fixes it—is the main result.
 
 *[CLICK]*
 
@@ -46,7 +46,7 @@ The data is real: **33,674** ICU admissions from MIMIC-IV in Boston, and **66,75
 
 Splits are chronological, so testing happens on later years, and every coverage number has an exact confidence interval.
 
-Before the final experiments, **thirteen predictions** were committed to a timestamped git record, so anyone can check which bets were won and lost.
+After the initial exploratory findings, **thirteen predictions** were committed to a timestamped git record before the follow-up experiments ran, so anyone can check which bets were won and lost.
 
 *[CLICK]*
 
@@ -80,7 +80,7 @@ Why does a simple rule do so well? The explanations answer that.
 
 For each patient, the system computes exact Shapley values: how many diagnoses each test bundle **removed** from the list.
 
-*[point to the left panel]* Per hundred dollars, the cheapest bundle removes almost four diagnoses, and value per dollar falls in exactly the order that price rises. So the best order really **is** cheapest-first.
+*[point to the left panel]* Per hundred dollars, the cheapest bundle removes almost four diagnoses, and under these representative prices, value per dollar falls in the same order that price rises—which is why cheapest-first works so well.
 
 *[point to the three lines at the bottom]* The explanations pass the course's three checks. **Faithful to the data:** *[point to the right panel]* revealing tests in Shapley order raises the probability of the true diagnosis fastest. **Faithful to the model:** the values add up exactly, and they change when the model is retrained on shuffled labels. **Useful:** the top-ranked bundle corrects the diagnosis 25 percent of the time, versus 14 percent for a random one.
 
@@ -116,7 +116,7 @@ Top-1 accuracy of about 56 percent can sound low. *[point to the left panel]* Bu
 
 So the limit is the **data**. *[point to the right panel]* Richer bedside, history and lab inputs made the lists 17 to 26 percent shorter, but coverage at the new hospital fell from 0.85 to as low as 0.76, because those inputs are recorded differently there.
 
-*[point to the "Labels" line]* And diagnosis definitions matter too: eICU's two label sources agree on only 62 percent of patients, and relabelling eICU with MIMIC's codes lifts base-input coverage to 0.89, though partly by shifting more cases to "Other," while richer inputs stay around 0.82 to 0.83. Better data makes local re-checking matter more, not less.
+*[point to the "Labels" line]* Diagnosis definitions matter too: on the 65 percent of eICU stays with an ICD code, eICU's two label sources agree on 62 percent of patients. Relabelling with MIMIC's codes lifts base coverage from 0.86 to 0.89 there—partly by shifting cases to "Other"—while richer inputs stay near 0.82 to 0.83. Better data makes local re-checking matter more, not less.
 
 *[CLICK]*
 
@@ -124,11 +124,11 @@ So the limit is the **data**. *[point to the right panel]* Richer bedside, histo
 
 Three ethical points.
 
-First: **audit by race, but don't decide by race.** The model excludes race, and a race-specific cutoff didn't help Black patients; age and sex are inputs and are audited too.
+First: **audit by race, don't decide by race.** Race is excluded from inputs, and a race-specific cutoff didn't help Black patients; age and sex are audited too, and on base inputs every MIMIC group interval includes 0.90.
 
-Second: **equal error is not equal burden.** An equity rule sent Black patients for every test, at 205 dollars versus 85 without the rule, with no measurable benefit. Extra blood draws and delay are a harm, not just a cost.
+Second: **equal error is not equal burden.** An equity rule sent Black patients for every test, at 205 dollars versus 85 without it, with no measurable benefit. Extra blood draws and delay are harm, not just cost.
 
-Third: **a self-recalibrating tool is a moving medical device.** Its updates need to be planned in advance, and label-free monitors weren't enough to notice a new hospital.
+Third: **a self-recalibrating tool is a moving device.** Updates can be pre-specified under FDA guidance, and label-free monitors detected a new hospital only late or unreliably.
 
 *[point to the blue sentence]* The takeaway: **a guarantee is only as valid as the match between where it was calibrated and where it's used.**
 

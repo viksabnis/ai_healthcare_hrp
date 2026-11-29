@@ -59,9 +59,11 @@ def main():
     agree = (E.syndrome_label[has_icd] == E.syndrome_label_icd[has_icd]).mean()
     xtab = pd.crosstab(E.syndrome_label[has_icd], E.syndrome_label_icd[has_icd])
     xtab.astype(object).where(xtab >= 11, "<11").to_csv(os.path.join(out, "eicu_apache_vs_icd_labels.csv"))   # small-cell suppression
-    mix = pd.DataFrame({"MIMIC_test": P.test.syndrome_label.value_counts(normalize=True),
-                        "eICU_APACHE": E.syndrome_label.value_counts(normalize=True),
-                        "eICU_ICD": E.syndrome_label_icd[has_icd].value_counts(normalize=True)}).round(3)
+    icd_cnt = E.syndrome_label_icd[has_icd].value_counts()
+    icd_share = (icd_cnt / icd_cnt.sum()).round(2).astype(object).where(icd_cnt >= 11, "<11")
+    mix = pd.DataFrame({"MIMIC_test": P.test.syndrome_label.value_counts(normalize=True).round(3),
+                        "eICU_APACHE": E.syndrome_label.value_counts(normalize=True).round(3),
+                        "eICU_ICD": icd_share})
     mix.to_csv(os.path.join(out, "label_mix_apache_vs_icd.csv"))
 
     # ---------------- input sets
