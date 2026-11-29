@@ -1,5 +1,5 @@
 {
- "headline": "Synthetic patients never beat re-using real ones; extra rounds didn't help; calibrating on synthetic patients over-covered (0.91-0.94) with 15-40% longer lists: uninformative, not unsafe",
+ "headline": "Synthetic patients never beat re-using real ones; extra rounds didn't help; calibrating on synthetic patients over-covered (0.91-0.94) with 16-43% longer lists: uninformative, not unsafe",
  "C1": "confirmed",
  "C2": "confirmed",
  "C3": "falsified (over-coverage, opposite direction)",

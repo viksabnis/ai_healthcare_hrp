@@ -536,6 +536,14 @@ class Pipeline:
             if verbose:
                 print(f"[pipeline] {step} …", flush=True)
             out[step] = getattr(self, f"step_{step}")()
-        with open(os.path.join(self.results_dir, "summary.json"), "w") as f:
-            json.dump(self.summary, f, indent=2, default=float)
+        sp = os.path.join(self.results_dir, "summary.json")
+        if steps is not None and os.path.exists(sp):
+            with open(sp) as f:
+                merged = json.load(f)
+            merged.update(self.summary)
+            to_write = merged
+        else:
+            to_write = self.summary
+        with open(sp, "w") as f:
+            json.dump(to_write, f, indent=2, default=float)
         return out

@@ -16,11 +16,10 @@ Cardiac/Hepatic (\$65), Metabolic/GI (\$90).
    to ~0.87. Recalibrating on patients processed the way the policy processes them restores it (0.896).
 2. **A learned agent (LinUCB) doesn't beat a two-line rule** ("order the cheapest remaining test"). Exact bundle Shapley
    values show why: value per dollar falls in the same order as price.
-3. **At a new hospital (eICU) the guarantee fails for every group.** About 100 group-balanced local labels restore it;
-   labelling the most uncertain cases makes it worse.
-4. **Exploratory: it's the data, not the learner.** Eight model families (including perceptron and online learners) and
-   newer online conformal methods (PID control, DtACI) barely change the results. Richer inputs (bedside, history, wider
-   lab panels) shorten lists by 17–26 % but make the guarantee *less* portable (eICU coverage 0.85 → 0.81 → 0.76).
+3. **At a new hospital (eICU) the guarantee falls below target for White and Black patients** (0.855 and 0.817; Other/Unknown n = 36 has a wide interval including 0.90). About 100 group-balanced local labels restore worst-group coverage (~0.90, with wider lists); labelling the most uncertain cases makes it worse.
+4. **Exploratory: it's the data, not the learner.** Six model families (eight models, including perceptron and online learners) and
+   newer online conformal methods (PID control, DtACI) barely change the results (< 4% average list reduction). Richer inputs (bedside, history, wider
+   lab panels) shorten lists by 17–26 % but make the guarantee *less* portable (eICU coverage 0.85 → 0.81 → 0.76). Relabelling eICU with MIMIC's ICD code groups lifts base-input coverage to 0.89 (though with lower top-1 and more `Other` cases).
 5. **13 pre-registered predictions:** 8 held, 4 failed, 1 partly held. See [`PREREGISTRATION.md`](PREREGISTRATION.md)
    (committed before the experiments ran) and [`results/preregistration_outcomes.md`](results/preregistration_outcomes.md).
 
@@ -79,7 +78,7 @@ pip install python-pptx && python slides/build_slides.py
 
 ## Data governance
 - **No patient-level data is in this repository.** `data/`, `models/`, `synthetic/` and synthcity's `workspace/` cache
-  are git-ignored. `results/` holds only aggregate statistics (no reported cell has fewer than 11 patients; the smallest is 17); the illustrative
+  are git-ignored. `results/` holds only aggregate statistics (no reported cell has fewer than 11 patients; the smallest is 12); the illustrative
   patient in the paper is a feature-wise median across 361 patients.
 - Synthetic records and trained models derived from MIMIC-IV/eICU are generated in memory and never saved or released,
   in line with the PhysioNet Credentialed Health Data Use Agreement.

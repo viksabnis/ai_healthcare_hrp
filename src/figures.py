@@ -37,12 +37,12 @@ def fig_disentangle(R, out):
     lin = [s for s in d.states.unique() if str(s).startswith("LinUCB")][0]
     sub = pd.concat([d.iloc[:2], d[d.states == lin]])
     labels = ["Random\nstates\ncalib.\nwindow", "Random\nstates\ntest\nwindow", "Policy\nstates\ncalib.\nwindow",
-              "Policy\nstates\ntest\nwindow", "Fix:\nper-stage\nthreshold", "Fix:\nrecalibrate\non policy\nstates"]
+              "Policy\nstates\ntest\nwindow", "Fix:\nper-stage\ncutoff", "Fix:\npolicy\nre-check"]
     cols = [C["blue"], C["blue"], C["orange"], C["orange"], C["grey"], C["green"]]
     fig, ax = plt.subplots(figsize=(COL, 2.05))
     err = np.vstack([sub.coverage - sub.ci_lo, sub.ci_hi - sub.coverage])
-    ax.bar(range(6), sub.coverage, yerr=err, capsize=2, color=cols, width=0.7, error_kw={"lw": 0.7})
-    ax.axhline(0.90, ls="--", c="k", lw=0.8); ax.text(5.45, 0.902, "target", fontsize=6, ha="right", va="bottom")
+    ax.bar(range(6), sub.coverage, yerr=err, capsize=2, color=cols, width=0.68, error_kw={"lw": 0.7})
+    ax.axhline(0.90, ls="--", c="k", lw=0.8); ax.text(3.5, 0.904, "target (0.90)", fontsize=6, ha="center", va="bottom")
     ax.set_ylim(0.82, 0.94); ax.set_xticks(range(6)); ax.set_xticklabels(labels, fontsize=5.8)
     ax.set_ylabel("Coverage (95% CI)")
     _save(fig, out, "fig_disentangle")
@@ -61,9 +61,11 @@ def fig_frontier(R, out):
     seeds = fr[fr.family.astype(str).str.startswith("LinUCB seeds")]
     ax.scatter(seeds.cost, seeds.top3, marker="x", s=14, c="k", lw=0.8, label="LinUCB λ*, 5 seeds", zorder=5)
     short = {"No labs": "no labs", "Chem/Heme only": "Chem/Heme", "Chem/Heme → Gas/Lactate": "+Gas/Lactate", "All bundles": "all"}
+    offs = {"No labs": (6, -3), "Chem/Heme only": (-14, 14), "Chem/Heme → Gas/Lactate": (-38, 12), "All bundles": (-14, -10)}
     for _, r in fr[fr.family == "fixed"].iterrows():
         ax.scatter(r.cost, r.top3, marker="*", s=40, c=C["purple"], zorder=6)
-        ax.annotate(short.get(r.param, r.param), (r.cost, r.top3), xytext=(3, -7), textcoords="offset points", fontsize=6)
+        kw = {"arrowprops": {"arrowstyle": "-", "lw": 0.5, "color": "#555"}} if r.param in ("Chem/Heme only", "Chem/Heme → Gas/Lactate") else {}
+        ax.annotate(short.get(r.param, r.param), (r.cost, r.top3), xytext=offs.get(r.param, (4, -6)), textcoords="offset points", fontsize=6, **kw)
     ax.set_xlabel("Mean lab cost per patient ($)"); ax.set_ylabel("Top-3 recall")
     ax.legend(loc="lower right", frameon=False)
     _save(fig, out, "fig_frontier")
@@ -113,7 +115,8 @@ def fig_bundle_shapley(R, out):
 def fig_site_shift(R, out, summary_json=None):
     t = pd.read_csv(os.path.join(R, "xai_site_shift_shapley.csv"), index_col=0)
     import json
-    js = json.load(open(os.path.join(R, "summary.json")))["xai"]["site_shift"]
+    with open(os.path.join(R, "summary.json")) as f:
+        js = json.load(f)["xai"]["site_shift"]
     rows = list(t.itertuples()) + [type("r", (), {"group": "Residual (labels / concept)", "contribution": js["residual"], "ci_lo": np.nan, "ci_hi": np.nan})()]
     fig, ax = plt.subplots(figsize=(COL, 2.0))
     y = np.arange(len(rows))
@@ -131,32 +134,32 @@ def fig_headroom(R, out):
     """Exploratory: (a) model family barely matters; (b) richer inputs shorten lists but travel worse."""
     hm = pd.read_csv(os.path.join(R, "headroom_models.csv"))
     keep = ["Perceptron (online, calibrated)", "Passive-Aggressive (online, calibrated)", "Online logistic (SGD)",
-            "Logistic regression", "MLP (2x128)", "Random forest", "HGB (current settings)"]
-    short = ["Percep-\ntron", "Passive-\naggr.", "Online\nlogistic", "Logistic", "Neural\nnet", "Random\nforest", "Boosted\ntrees"]
+            "Logistic regression", "MLP (2x128)", "Random forest", "HGB (current settings)", "HGB (tuned: 600 it, early stop)"]
+    short = ["Percep-\ntron", "Passive-\naggr.", "Online\nlog.", "Logistic", "Neural\nnet", "Random\nforest", "Boosted\ntrees", "Boosted\n(tuned)"]
     hm = hm.set_index("model").loc[keep]
     cmp_ = pd.read_csv(os.path.join(R, "feature_set_comparison.csv"), index_col=0)
-    fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.3), gridspec_kw={"width_ratios": [1.35, 1]})
-    cols = [C["grey"]] * 3 + [C["blue"]] * 4
-    a.bar(range(len(keep)), hm.top1, color=cols)
-    a.set_xticks(range(len(keep))); a.set_xticklabels(short)
+    fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.3), gridspec_kw={"width_ratios": [1.45, 1]})
+    cols = [C["grey"]] * 3 + [C["blue"]] * 5
+    a.bar(range(len(keep)), hm.top1, color=cols, width=0.72)
+    a.set_xticks(range(len(keep))); a.set_xticklabels(short, fontsize=5.8)
     a.set_ylim(0.3, 0.65); a.set_ylabel("Top-1 accuracy (all tests)")
     a.set_title("(a) Same inputs: the learner barely matters (grey = online)")
     for i, v in enumerate(hm.top1):
-        a.text(i, v + 0.005, f"{v:.2f}", ha="center", fontsize=6)
+        a.text(i, v + 0.006, f"{v:.2f}", ha="center", fontsize=5.8)
     labs = ["Base", "Bedside+", "+ICU type"]
     x = np.arange(3)
     lst = cmp_.loc["list_len_all_tests"].astype(float).values
     eic = cmp_.loc["eicu_coverage_full_bundle"].astype(float).values
-    b.bar(x - 0.2, lst, 0.4, color=C["blue"], label="List length, MIMIC (left)")
+    b.bar(x - 0.18, lst, 0.34, color=C["blue"], label="List length, MIMIC (left)")
     b.set_ylim(0, 6.0); b.set_ylabel("Diagnoses on the list")
     for i, v in enumerate(lst):
-        b.text(i - 0.2, v + 0.08, f"{v:.2f}", ha="center", fontsize=6)
+        b.text(i - 0.18, v - 0.35, f"{v:.2f}", ha="center", va="top", color="white", fontweight="bold", fontsize=6)
     b2 = b.twinx(); b2.grid(False)
-    b2.plot(x, eic, "o-", color=C["red"], label="Coverage at eICU (right)")
+    b2.plot(x + 0.18, eic, "o-", color=C["red"], label="Coverage at eICU (right)")
     b2.axhline(0.90, ls="--", c="k", lw=0.7); b2.set_ylim(0.60, 1.0); b2.set_ylabel("Coverage at new hospital")
-    b2.text(-0.45, 0.905, "target 0.90", ha="left", fontsize=6); b.set_xlim(-0.5, 2.6)
+    b2.text(-0.45, 0.906, "target 0.90", ha="left", fontsize=6); b.set_xlim(-0.5, 2.55)
     for i, v in enumerate(eic):
-        b2.text(i + 0.1, v + 0.012, f"{v:.2f}", color=C["red"], fontsize=6)
+        b2.text(i + 0.18, v + 0.015, f"{v:.2f}", ha="center", color=C["red"], fontsize=6)
     b2.spines["right"].set_visible(True)
     b.set_xticks(x); b.set_xticklabels(labs)
     b.set_title("(b) Richer inputs: shorter lists, worse portability")
@@ -171,7 +174,7 @@ def main(results_dir="results"):
     for f in (fig_disentangle, fig_frontier, fig_label_budget, fig_bundle_shapley, fig_site_shift, fig_headroom):
         try:
             f(results_dir, out); print("wrote", f.__name__)
-        except FileNotFoundError as e:
+        except (FileNotFoundError, KeyError) as e:
             print("skipped", f.__name__, "-", e)
 
 

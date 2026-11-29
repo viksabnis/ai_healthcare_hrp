@@ -62,13 +62,18 @@ def img(s, name, x, y, w=None, h=None):
 
 
 def bullets(s, items, x=0.6, y=1.7, w=5.6, size=19):
-    text(s, x, y, w, 5.2, [f"•  {t}" if isinstance(t, str) else t for t in items], size=size)
+    formatted = []
+    for t in items:
+        if isinstance(t, str):
+            formatted.append(f"•  {t}")
+        elif isinstance(t, tuple) and len(t) == 2 and isinstance(t[0], str) and isinstance(t[1], dict):
+            formatted.append((f"•  {t[0]}", t[1]))
+        elif isinstance(t, tuple) and t:
+            formatted.append(((f"•  {t[0][0]}", t[0][1]),) + t[1:])
+        else:
+            formatted.append(t)
+    text(s, x, y, w, 5.2, formatted, size=size)
 
-
-synth = None
-p = os.path.join(ROOT, "results", "synthesis_summary.json")
-if os.path.exists(p):
-    synth = json.load(open(p))
 
 # 1 ---------------------------------------------------------------- title
 s = prs.slides.add_slide(BLANK)
@@ -94,15 +99,15 @@ bullets(s, [
     "Model trained with random test removal → valid at every stage of a work-up",
     "Conformal set: P(true diagnosis ∈ set) ≥ 90 % — if patients resemble the calibration set",
     "4 orderable bundles: $15 · $35 · $65 · $90",
-    "Policy: learned bandit vs. simple rules",
+    "Policy: learned agent (LinUCB) vs. simple rules",
 ], x=7.4, y=1.9, w=5.5, size=18)
 
 # 4 ---------------------------------------------------------------- data & design
 s = slide("Real data, honest design, bets placed in advance", kicker="DATA & METHOD", notes="")
 bullets(s, [
-    "MIMIC-IV: 33,674 adult ICU admissions (2008–2022) · eICU: 66,754 patients as an unseen population",
+    "MIMIC-IV: 33,674 adult ICU admissions (2008–2022) · eICU: 66,754 patients (diagnoses never trained on)",
     "8 acute syndromes + 'Other' · first-24 h labs in 4 bundles · chronological train / calibrate / test",
-    "Exact 95 % confidence intervals · held-out model selection · 5 bandit seeds · paired bootstrap",
+    "Exact 95 % confidence intervals · held-out model selection · 5 agent seeds · paired bootstrap",
     "Explanations evaluated as faithful to data, faithful to model, useful to clinicians",
     ("13 predictions pre-registered in a timestamped commit before the final experiments", {"bold": True, "color": ACCENT}),
 ], w=12)
@@ -118,18 +123,18 @@ bullets(s, [
 ], x=8.0, y=2.0, w=4.9)
 
 # 6 ---------------------------------------------------------------- R2
-s = slide("Finding 2 — a two-line rule beats the learned bandit", kicker="RESULT", notes="")
+s = slide("Finding 2 — a two-line rule matches the learned agent", kicker="RESULT", notes="")
 img(s, "fig_frontier.png", 0.5, 1.6, w=6.6)
 bullets(s, [
-    "Bandit: −$133 per patient vs ordering everything …",
+    "Agent: −$133 per patient vs ordering everything …",
     "… but −8 pts top-1, −6 pts top-3 (CIs exclude 0)",
     "Unstable: cost $35–$161 across 5 seeds",
-    "Cheapest-first matches or beats most agent settings and seeds",
+    "Cheapest-first matches or exceeds most agent settings and seeds",
     ("Why? Value per dollar falls exactly as cost rises (next slide)", {"bold": True, "color": ACCENT}),
 ], x=7.4, y=1.9, w=5.5, size=18)
 
 # 7 ---------------------------------------------------------------- XAI checks
-s = slide("Why the simple rule wins: explanations, tested", kicker="EXPLAINABLE AI", notes="")
+s = slide("Why the simple rule works: explanations, tested", kicker="EXPLAINABLE AI", notes="")
 img(s, "fig_bundle_shapley.png", 0.6, 1.5, w=12.1)
 text(s, 0.6, 5.35, 12.2, 2.0, [
     (("Faithful to the data: ", {"bold": True}), ("Shapley order 0.436 vs random 0.364 vs reverse 0.292 — labels never seen", {})),
@@ -138,41 +143,41 @@ text(s, 0.6, 5.35, 12.2, 2.0, [
 ], size=17)
 
 # 8 ---------------------------------------------------------------- R3
-s = slide("Finding 3 — a new hospital breaks it for everyone", kicker="RESULT", notes="")
+s = slide("Finding 3 — eICU breaks it for White & Black patients", kicker="RESULT", notes="")
 img(s, "fig_label_budget.png", 0.5, 1.6, w=6.3)
 bullets(s, [
-    "eICU coverage: White 0.855 · Black 0.817 (both below 0.90)",
+    "eICU coverage: White 0.855 · Black 0.817 (both CIs < 0.90; Other/Unknown 0.861, wide CI)",
     "Measured differences explain none of the drop (+0.009 of −0.021) → coding or troponin-assay differences",
     "Troponin bundle worth half as much at eICU (0.66 → 0.33 diagnoses removed)",
-    ("~100 group-balanced labels restore it; 'most uncertain' labels make it worse", {"bold": True, "color": ACCENT}),
+    ("~100 group-balanced labels restore it (wider lists); 'most uncertain' makes it worse", {"bold": True, "color": ACCENT}),
 ], x=7.1, y=1.9, w=5.8, size=18)
 
 # 9 ---------------------------------------------------------------- prereg
-synth_line = "synthetic never beats duplicating real cases (✓) · extra rounds don't help (✓) · calibrating on synthetic over-covers (0.91–0.94), lists 15–40 % longer (✗): useless, not unsafe"
+synth_line = "synthetic never beats duplicating real cases (✓) · extra rounds don't help (✓) · calibrating on synthetic over-covers (0.91–0.94), lists 16–43 % longer (✗): useless, not unsafe"
 s = slide("Thirteen bets placed in advance: 8 won, 4 lost, 1 split", kicker="PRE-REGISTERED TESTS", notes="")
 bullets(s, [
-    ("Over time: ", {"bold": True}), "   set-once guarantee fails (✓) · recalibrate/retrain once per period still fails (✗ ✗) · only online feedback holds 0.90, with longer lists (~)",
-    ("Beyond the 18 % fully observed: ", {"bold": True}), "   conclusions survive reweighting (✓ ✓) · true case mix not recoverable (✓)",
-    ("Low-resource menus: ", {"bold": True}), "   troponin can't be dropped (✓) · Chem/Heme alone leaves ~4.7 diagnoses (✓) · $50 point-of-care keeps top-3 at 0.74 · richest menus most fragile (✗)",
-    ("Synthetic data: ", {"bold": True}), "   " + synth_line,
+    (("Over time: ", {"bold": True}), ("set-once guarantee fails (✓) · recalibrate/retrain once per period still fails (✗ ✗) · only online feedback holds 0.90, with longer lists (~)", {})),
+    (("Beyond the 18 % fully observed: ", {"bold": True}), ("conclusions survive reweighting (✓ ✓) · true case mix not recoverable (✓)", {})),
+    (("Low-resource menus: ", {"bold": True}), ("troponin can't be dropped (✓) · Chem/Heme alone leaves ~4.7 diagnoses (✓) · $50 point-of-care keeps top-3 at 0.74 · richest menus most fragile (✗)", {})),
+    (("Synthetic data: ", {"bold": True}), (synth_line, {})),
 ], w=12, size=17)
 
 # 10 --------------------------------------------------------------- model or data? (exploratory)
 s = slide("Is it the model or the data? The data", kicker="EXPLORATORY", notes="")
 img(s, "fig_headroom.png", 0.6, 1.45, w=12.1)
 text(s, 0.6, 5.35, 12.2, 2.0, [
-    (("Learner: ", {"bold": True}), ("8 model families, incl. perceptron and online learners: none beats boosted trees · newer online conformal trims lists ≤ 5 %", {})),
-    (("Data: ", {"bold": True}), ("richer inputs: lists 17–26 % shorter, but coverage at the new hospital falls 0.85 → 0.81 → 0.76", {})),
-    (("Why: ", {"bold": True, "color": ACCENT}), ("eICU's two label sources agree on only 62 % of patients; MIMIC-style codes lift coverage 0.86 → 0.89", {"color": ACCENT})),
-], size=17)
+    (("Learner: ", {"bold": True}), ("8 models (6 families), incl. perceptron & online learners: none beats boosted trees · newer online conformal trims lists < 4 % on avg", {})),
+    (("Data: ", {"bold": True}), ("richer inputs: lists 17–26 % shorter, but eICU coverage falls 0.85 → 0.81 → 0.76 (recording differences)", {})),
+    (("Labels: ", {"bold": True, "color": ACCENT}), ("eICU's two label sources agree on 62 %; MIMIC-style codes lift base coverage 0.86 → 0.89 (richer stays 0.82–0.83; more 'Other')", {"color": ACCENT})),
+], size=16)
 
 # 11 --------------------------------------------------------------- ethics & takeaway
 s = slide("Takeaway — match calibration to deployment", kicker="ETHICS & FUTURE", notes="")
 bullets(s, [
-    "Race-conscious auditing, race-blind deployment (HHS §1557)",
-    "Equal error ≠ equal burden: an equity rule sent Black patients for every test ($205 vs $85) with no measurable benefit",
+    "Race excluded from inputs and audited; age & sex used and audited (HHS §1557: all MIMIC CIs include 0.90)",
+    "Equal error ≠ equal burden: an equity rule sent Black patients (and small Other/Unknown) for every test ($205 vs $85 without it) with no benefit",
     "A self-recalibrating tool is a moving device: pre-specify updates (FDA PCCP); label-free monitors aren't enough",
-], w=12, size=18)
+], w=12, size=17)
 text(s, 0.6, 4.25, 12, 1.2, "A guarantee is only as valid as the match between where it was calibrated and where it is used.",
      size=24, bold=True, color=ACCENT)
 text(s, 0.6, 5.5, 12, 1.2, ["Next: real missed diagnoses (ED → discharge revisions) · real clinician ordering (MC-MED) · logic-defined labels across sites",
